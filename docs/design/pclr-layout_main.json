@@ -1,0 +1,251 @@
+{
+  "schema": "pclr-m3-layout/v1",
+  "canvas": {
+    "width": 1080,
+    "height": 680,
+    "dark": false,
+    "seedColor": "#3B5BA9"
+  },
+  "items": [
+    {
+      "id": "m3_3",
+      "type": "extended-fab",
+      "name": "Extended FAB",
+      "x": 832,
+      "y": 592,
+      "w": 216,
+      "h": 56,
+      "zIndex": 2,
+      "props": {
+        "label": "启动游戏",
+        "icon": "play",
+        "variant": "container",
+        "radius": 28,
+        "note": "我为什么改了这个启动游戏的默认背景框颜色呢？因为我希望它和侧边栏的启动键是相互呼应的。它们两个如果颜色不一样，那用户不禁会怀疑，这两个按钮的意义到底是不是一样的呢？"
+      }
+    },
+    {
+      "id": "m3_4",
+      "type": "navigation-rail",
+      "name": "Navigation Rail",
+      "x": 0,
+      "y": 64,
+      "w": 84,
+      "h": 680,
+      "zIndex": 3,
+      "props": {
+        "items": "启动:home,版本:layers,下载:download,联机:wifi,设置:settings",
+        "activeIndex": 0,
+        "radius": 0,
+        "showFab": true,
+        "fabIcon": "play",
+        "note": "我这里只是给了一个 mini 版的示例。它是 mini 版还是完整版，是根据顶栏的三条杠的点击情况来做切换的，它们俩是一个联动的状态"
+      }
+    },
+    {
+      "id": "m3_5",
+      "type": "top-app-bar",
+      "name": "Top App Bar",
+      "x": 0,
+      "y": 0,
+      "w": 1080,
+      "h": 64,
+      "zIndex": 4,
+      "props": {
+        "title": "Welcome to PCLR",
+        "icon": "menu",
+        "trailingIcon": "notifications",
+        "variant": "elevated",
+        "radius": 0,
+        "note": "我希望点击顶边栏的这个三条杠，可以切换侧边栏的选框的迷你版和完整版，同时你可以看出，我的顶栏和侧边栏用的是同一个颜色，因为我希望我的软件的控件和主体是分开的，同时各自又满足了 Unibody 的设计准则"
+      }
+    },
+    {
+      "id": "m3_16",
+      "type": "account-pill",
+      "name": "Account 账号卡",
+      "x": 832,
+      "y": 512,
+      "w": 220,
+      "h": 56,
+      "zIndex": 5,
+      "props": {
+        "title": "Steve",
+        "subtitle": "微软正版已登录",
+        "label": "S",
+        "radius": 28,
+        "note": ""
+      }
+    },
+    {
+      "id": "m3_26",
+      "type": "elevated-card",
+      "name": "Elevated Card",
+      "x": 120,
+      "y": 96,
+      "w": 320,
+      "h": 320,
+      "zIndex": 6,
+      "props": {
+        "title": "1.21.4 Fabric 生电服",
+        "subtitle": "版本隔离已开启 · 42 个启用 Mod · 点击放置子组件或填写备注",
+        "radius": 20,
+        "colorRole": "surface-low",
+        "note": "我这里主要分为两个板块：\n\n1. 宽度和高度都是 320 的这一个版本：这个版本是用户启动次数最多的，或者用户也可以自定义\n旁边的这 6 个板块是常用启动栏，但频次没有第 1 个高。如果用户自定义了第 1 个板块，这 6 个板块就自动变成其他板块，按启动次数排列"
+      }
+    },
+    {
+      "id": "m3_28",
+      "type": "elevated-card",
+      "name": "Elevated Card",
+      "x": 460,
+      "y": 96,
+      "w": 160,
+      "h": 152,
+      "zIndex": 7,
+      "props": {
+        "title": "1.21.4 Fabric 生电服",
+        "subtitle": "版本隔离已开启 · 42 个启用 Mod · 点击放置子组件或填写备注",
+        "radius": 20,
+        "colorRole": "surface-low",
+        "note": ""
+      }
+    },
+    {
+      "id": "m3_29",
+      "type": "elevated-card",
+      "name": "Elevated Card",
+      "x": 460,
+      "y": 264,
+      "w": 160,
+      "h": 152,
+      "zIndex": 8,
+      "props": {
+        "title": "1.21.4 Fabric 生电服",
+        "subtitle": "版本隔离已开启 · 42 个启用 Mod · 点击放置子组件或填写备注",
+        "radius": 20,
+        "colorRole": "surface-low",
+        "note": ""
+      }
+    },
+    {
+      "id": "m3_30",
+      "type": "elevated-card",
+      "name": "Elevated Card",
+      "x": 640,
+      "y": 96,
+      "w": 160,
+      "h": 152,
+      "zIndex": 9,
+      "props": {
+        "title": "1.21.4 Fabric 生电服",
+        "subtitle": "版本隔离已开启 · 42 个启用 Mod · 点击放置子组件或填写备注",
+        "radius": 20,
+        "colorRole": "surface-low",
+        "note": ""
+      }
+    },
+    {
+      "id": "m3_31",
+      "type": "elevated-card",
+      "name": "Elevated Card",
+      "x": 640,
+      "y": 264,
+      "w": 160,
+      "h": 152,
+      "zIndex": 10,
+      "props": {
+        "title": "1.21.4 Fabric 生电服",
+        "subtitle": "版本隔离已开启 · 42 个启用 Mod · 点击放置子组件或填写备注",
+        "radius": 20,
+        "colorRole": "surface-low",
+        "note": ""
+      }
+    },
+    {
+      "id": "m3_32",
+      "type": "elevated-card",
+      "name": "Elevated Card",
+      "x": 816,
+      "y": 264,
+      "w": 160,
+      "h": 152,
+      "zIndex": 11,
+      "props": {
+        "title": "1.21.4 Fabric 生电服",
+        "subtitle": "版本隔离已开启 · 42 个启用 Mod · 点击放置子组件或填写备注",
+        "radius": 20,
+        "colorRole": "surface-low",
+        "note": ""
+      }
+    },
+    {
+      "id": "m3_33",
+      "type": "elevated-card",
+      "name": "Elevated Card",
+      "x": 816,
+      "y": 96,
+      "w": 160,
+      "h": 152,
+      "zIndex": 12,
+      "props": {
+        "title": "1.21.4 Fabric 生电服",
+        "subtitle": "版本隔离已开启 · 42 个启用 Mod · 点击放置子组件或填写备注",
+        "radius": 20,
+        "colorRole": "surface-low",
+        "note": ""
+      }
+    },
+    {
+      "id": "m3_35",
+      "type": "tonal-button",
+      "name": "Tonal Button",
+      "x": 112,
+      "y": 592,
+      "w": 216,
+      "h": 56,
+      "zIndex": 13,
+      "props": {
+        "label": "打开游戏目录",
+        "icon": "folder",
+        "showIcon": true,
+        "radius": 20,
+        "note": ""
+      }
+    },
+    {
+      "id": "m3_36",
+      "type": "tonal-button",
+      "name": "Tonal Button",
+      "x": 336,
+      "y": 592,
+      "w": 216,
+      "h": 56,
+      "zIndex": 14,
+      "props": {
+        "label": "打开模组目录",
+        "icon": "folder",
+        "showIcon": true,
+        "radius": 20,
+        "note": ""
+      }
+    },
+    {
+      "id": "m3_37",
+      "type": "tonal-button",
+      "name": "Tonal Button",
+      "x": 560,
+      "y": 592,
+      "w": 216,
+      "h": 56,
+      "zIndex": 15,
+      "props": {
+        "label": "打开光影目录",
+        "icon": "folder",
+        "showIcon": true,
+        "radius": 20,
+        "note": ""
+      }
+    }
+  ]
+}

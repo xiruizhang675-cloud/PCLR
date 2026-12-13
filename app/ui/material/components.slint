@@ -1,0 +1,675 @@
+import { M3 } from "tokens.slint";
+
+// ==================== M3 Adaptive Sidebar Item (Mini Rail <-> Full Drawer) ====================
+export component M3SidebarItem inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> active;
+    in property <bool> expanded;
+    callback clicked();
+
+    height: expanded ? 48px : 58px;
+    background: transparent;
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    // Mini Rail Mode (84px)
+    if !root.expanded : VerticalLayout {
+        spacing: 4px;
+        alignment: center;
+
+        HorizontalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: root.active ? 56px : (ta.has-hover ? 52px : 44px);
+                height: 32px;
+                border-radius: 16px;
+                background: root.active ? M3.secondary-container :
+                    (ta.has-hover ? M3.state-hover : transparent);
+                animate width { duration: 180ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+                animate background { duration: 150ms; easing: ease-out; }
+
+                Image {
+                    source: root.icon;
+                    width: 20px;
+                    height: 20px;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    colorize: root.active ? M3.on-secondary-container : M3.on-surface-variant;
+                }
+            }
+        }
+
+        Text {
+            text: root.label;
+            color: root.active ? M3.on-surface : M3.on-surface-variant;
+            font-size: 11.5px;
+            font-weight: root.active ? 600 : 500;
+            horizontal-alignment: center;
+        }
+    }
+
+    // Expanded Navigation Drawer Mode (224px)
+    if root.expanded : HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+
+        Rectangle {
+            height: 46px;
+            border-radius: 23px;
+            background: root.active ? M3.secondary-container :
+                (ta.has-hover ? M3.state-hover : transparent);
+            animate background { duration: 150ms; easing: ease-out; }
+
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 14px;
+                alignment: start;
+
+                Image {
+                    source: root.icon;
+                    width: 20px;
+                    height: 20px;
+                    y: (parent.height - self.height) / 2;
+                    colorize: root.active ? M3.on-secondary-container : M3.on-surface-variant;
+                }
+
+                Text {
+                    text: root.label;
+                    color: root.active ? M3.on-secondary-container : M3.on-surface-variant;
+                    font-size: 13.5px;
+                    font-weight: root.active ? 600 : 500;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}
+
+// ==================== M3 Primary-Container Launch FAB (Sidebar & Bottom-Right Echo) ====================
+export component M3LaunchFab inherits Rectangle {
+    in property <string> label: "启动游戏";
+    in property <image> icon;
+    in property <bool> extended: true;
+    in property <length> corner-radius: 28px;
+    callback clicked();
+
+    height: 56px;
+    border-radius: root.corner-radius;
+    background: M3.primary-container;
+    border-width: 1px;
+    border-color: M3.card-rim;
+    drop-shadow-blur: 14px;
+    drop-shadow-offset-y: 3px;
+    drop-shadow-color: M3.shadow-subtle;
+    clip: true;
+
+    animate background { duration: 160ms; }
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: ta.pressed ? M3.state-pressed : (ta.has-hover ? M3.state-hover : transparent);
+        animate background { duration: 120ms; }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: root.extended ? 20px : 0px;
+        padding-right: root.extended ? 22px : 0px;
+        spacing: root.extended ? 10px : 0px;
+        alignment: center;
+
+        Image {
+            source: root.icon;
+            width: 22px;
+            height: 22px;
+            y: (parent.height - self.height) / 2;
+            colorize: M3.on-primary-container;
+        }
+
+        if root.extended : Text {
+            text: root.label;
+            color: M3.on-primary-container;
+            font-size: 14.5px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// ==================== M3 Filled Button (Full Pill) ====================
+export component M3FilledButton inherits Rectangle {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> has-icon: false;
+    callback clicked();
+
+    height: 40px;
+    border-radius: 20px;
+    background: M3.primary;
+    clip: true;
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: ta.pressed ? M3.state-pressed : (ta.has-hover ? M3.primary-hover : transparent);
+        animate background { duration: 120ms; }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: root.has-icon ? 16px : 22px;
+        padding-right: 22px;
+        spacing: 8px;
+        alignment: center;
+
+        if root.has-icon : Image {
+            source: root.icon;
+            width: 18px;
+            height: 18px;
+            y: (parent.height - self.height) / 2;
+            colorize: M3.on-primary;
+        }
+
+        Text {
+            text: root.label;
+            color: M3.on-primary;
+            font-size: 13.5px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// ==================== M3 Filled Tonal Button ====================
+export component M3TonalButton inherits Rectangle {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> has-icon: false;
+    in property <length> corner-radius: 20px;
+    in property <length> btn-height: 40px;
+    callback clicked();
+
+    height: root.btn-height;
+    border-radius: root.corner-radius;
+    background: M3.secondary-container;
+    clip: true;
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: ta.pressed ? M3.state-pressed : (ta.has-hover ? M3.state-hover : transparent);
+        animate background { duration: 120ms; }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: root.has-icon ? 16px : 20px;
+        padding-right: 20px;
+        spacing: 8px;
+        alignment: center;
+
+        if root.has-icon : Image {
+            source: root.icon;
+            width: 18px;
+            height: 18px;
+            y: (parent.height - self.height) / 2;
+            colorize: M3.on-secondary-container;
+        }
+
+        Text {
+            text: root.label;
+            color: M3.on-secondary-container;
+            font-size: 13.5px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// ==================== M3 Circular Icon Button ====================
+export component M3IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <color> icon-color: M3.on-surface-variant;
+    in property <bool> tonal: false;
+    callback clicked();
+
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    background: tonal ? M3.surface-container-high : transparent;
+    clip: true;
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: ta.pressed ? M3.state-pressed : (ta.has-hover ? M3.state-hover : transparent);
+        animate background { duration: 120ms; }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    Image {
+        source: root.icon;
+        width: 21px;
+        height: 21px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        colorize: root.icon-color;
+    }
+}
+
+// ==================== M3 Status / Assist Chip ====================
+export component M3Chip inherits Rectangle {
+    in property <string> label;
+    in property <color> chip-bg: M3.secondary-container;
+    in property <color> chip-fg: M3.on-secondary-container;
+    in property <image> icon;
+    in property <bool> has-icon: false;
+
+    height: 24px;
+    border-radius: 8px;
+    background: root.chip-bg;
+
+    HorizontalLayout {
+        padding-left: root.has-icon ? 8px : 9px;
+        padding-right: 9px;
+        spacing: 5px;
+        alignment: center;
+
+        if root.has-icon : Image {
+            source: root.icon;
+            width: 13px;
+            height: 13px;
+            y: (parent.height - self.height) / 2;
+            colorize: root.chip-fg;
+        }
+
+        Text {
+            text: root.label;
+            color: root.chip-fg;
+            font-size: 11px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// ==================== M3 Bento Launch Card (Strict 1:1 Square) ====================
+export component M3LaunchCard inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <string> tag;
+    in property <length> side-length: 152px;
+    in property <bool> is-hero: false;
+    in property <bool> selected: false;
+    in property <bool> empty-slot: false;
+    callback clicked();
+
+    // Strict square lock: text length can never distort width or height
+    width: root.side-length;
+    height: root.side-length;
+
+    border-radius: 20px;
+    background: empty-slot ? M3.surface-container : M3.surface-container-low;
+    border-width: selected ? 2px : 1px;
+    border-color: selected ? M3.primary : M3.card-rim;
+    drop-shadow-blur: empty-slot ? 0px : 14px;
+    drop-shadow-offset-y: empty-slot ? 0px : 3px;
+    drop-shadow-color: M3.shadow-subtle;
+    clip: true;
+
+    animate background { duration: 150ms; easing: ease-out; }
+    animate border-color { duration: 150ms; easing: ease-out; }
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: ta.pressed ? M3.state-pressed : (ta.has-hover ? M3.state-hover : transparent);
+        animate background { duration: 120ms; }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    // Explicit bounds decouple text size from card geometry
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        clip: true;
+
+        VerticalLayout {
+            padding: root.is-hero ? 22px : 14px;
+            spacing: root.is-hero ? 10px : 6px;
+            alignment: space-between;
+
+            VerticalLayout {
+                spacing: root.is-hero ? 8px : 5px;
+
+                Text {
+                    text: root.title;
+                    color: root.empty-slot ? M3.on-surface-variant : M3.on-surface;
+                    font-size: root.is-hero ? 18px : 13.5px;
+                    font-weight: 700;
+                    wrap: word-wrap;
+                    overflow: elide;
+                }
+
+                Text {
+                    text: root.subtitle;
+                    color: M3.on-surface-variant;
+                    font-size: root.is-hero ? 13px : 11px;
+                    wrap: word-wrap;
+                    overflow: elide;
+                }
+            }
+
+            if root.tag != "" : HorizontalLayout {
+                alignment: start;
+
+                M3Chip {
+                    label: root.tag;
+                    chip-bg: root.selected ? M3.primary-container : M3.surface-container-high;
+                    chip-fg: root.selected ? M3.on-primary-container : M3.on-surface-variant;
+                }
+            }
+        }
+    }
+}
+
+// ==================== M3 Account Pill (220x56, radius 28) ====================
+export component M3AccountPill inherits Rectangle {
+    in property <string> player-name: "Steve";
+    in property <string> account-status: "微软正版已登录";
+    in property <string> avatar-letter: "S";
+    callback clicked();
+
+    height: 56px;
+    border-radius: 28px;
+    background: M3.surface-container-high;
+    clip: true;
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: ta.pressed ? M3.state-pressed : (ta.has-hover ? M3.state-hover : transparent);
+        animate background { duration: 120ms; }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 16px;
+        spacing: 10px;
+        alignment: start;
+
+        Rectangle {
+            width: 40px;
+            height: 40px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 20px;
+            background: M3.primary;
+
+            Text {
+                text: root.avatar-letter;
+                color: M3.on-primary;
+                font-size: 16px;
+                font-weight: 700;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        VerticalLayout {
+            spacing: 1px;
+            alignment: center;
+
+            Text {
+                text: root.player-name;
+                color: M3.on-surface;
+                font-size: 13.5px;
+                font-weight: 700;
+                overflow: elide;
+            }
+
+            Text {
+                text: root.account-status;
+                color: M3.on-surface-variant;
+                font-size: 11.5px;
+                overflow: elide;
+            }
+        }
+    }
+}
+
+// ==================== M3 Collapsible Elevated Card ====================
+export component M3CollapsibleCard inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <image> icon;
+    in property <bool> has-icon: false;
+    in-out property <bool> expanded: true;
+
+    background: M3.surface-container-low;
+    border-radius: 20px;
+    border-width: 1px;
+    border-color: M3.card-rim;
+    drop-shadow-blur: 10px;
+    drop-shadow-offset-y: 2px;
+    drop-shadow-color: M3.shadow-subtle;
+    clip: true;
+
+    animate background { duration: 180ms; easing: ease-out; }
+
+    VerticalLayout {
+        padding: 0px;
+        spacing: 0px;
+
+        Rectangle {
+            height: 58px;
+            background: header-ta.has-hover ? M3.state-hover : transparent;
+            animate background { duration: 140ms; }
+
+            header-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.expanded = !root.expanded; }
+            }
+
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 16px;
+                spacing: 12px;
+                alignment: space-between;
+
+                HorizontalLayout {
+                    spacing: 12px;
+                    alignment: start;
+
+                    if root.has-icon : Rectangle {
+                        width: 34px;
+                        height: 34px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 10px;
+                        background: M3.primary-container;
+
+                        Image {
+                            source: root.icon;
+                            width: 18px;
+                            height: 18px;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            colorize: M3.on-primary-container;
+                        }
+                    }
+
+                    VerticalLayout {
+                        spacing: 2px;
+                        alignment: center;
+
+                        Text {
+                            text: root.title;
+                            color: M3.on-surface;
+                            font-size: 15px;
+                            font-weight: 600;
+                        }
+
+                        if root.subtitle != "" : Text {
+                            text: root.subtitle;
+                            color: M3.on-surface-variant;
+                            font-size: 12px;
+                        }
+                    }
+                }
+
+                Image {
+                    source: root.expanded ?
+                        @image-url("../assets/icons/chevron_down.svg") :
+                        @image-url("../assets/icons/chevron_right.svg");
+                    width: 22px;
+                    height: 22px;
+                    y: (parent.height - self.height) / 2;
+                    colorize: M3.on-surface-variant;
+                }
+            }
+        }
+
+        Rectangle {
+            clip: true;
+            height: root.expanded ? inner.preferred-height : 0px;
+            opacity: root.expanded ? 1.0 : 0.0;
+
+            animate height { duration: 240ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+            animate opacity { duration: 180ms; easing: ease-out; }
+
+            inner := VerticalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                padding-bottom: 18px;
+                padding-top: 4px;
+                spacing: 12px;
+
+                @children
+            }
+        }
+    }
+}
+
+// ==================== M3 Tonal Metric Tile ====================
+export component M3MetricTile inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <string> hint;
+
+    background: M3.surface-container;
+    border-radius: 14px;
+    min-height: 78px;
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 4px;
+
+        Text {
+            text: root.label;
+            color: M3.on-surface-variant;
+            font-size: 11.5px;
+            font-weight: 500;
+        }
+
+        Text {
+            text: root.value;
+            color: M3.on-surface;
+            font-size: 19px;
+            font-weight: 700;
+        }
+
+        if root.hint != "" : Text {
+            text: root.hint;
+            color: M3.outline;
+            font-size: 10.5px;
+        }
+    }
+}
+
+// ==================== Material You Dual-Tone Seed Swatch ====================
+export component M3SeedSwatch inherits Rectangle {
+    in property <color> top-half;
+    in property <color> bottom-half;
+    in property <string> name;
+    in property <bool> selected;
+    callback clicked();
+
+    width: 96px;
+    height: 82px;
+    border-radius: 16px;
+    background: selected ? M3.secondary-container : M3.surface-container;
+    border-width: selected ? 2px : 0px;
+    border-color: M3.primary;
+    animate background { duration: 160ms; }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    VerticalLayout {
+        padding: 10px;
+        spacing: 6px;
+        alignment: center;
+
+        HorizontalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: 36px;
+                height: 36px;
+                border-radius: 18px;
+                clip: true;
+                background: root.bottom-half;
+
+                Rectangle {
+                    width: 36px;
+                    height: 18px;
+                    y: 0px;
+                    background: root.top-half;
+                }
+            }
+        }
+
+        Text {
+            text: root.name;
+            color: selected ? M3.on-secondary-container : M3.on-surface-variant;
+            font-size: 11.5px;
+            font-weight: selected ? 600 : 500;
+            horizontal-alignment: center;
+        }
+    }
+}

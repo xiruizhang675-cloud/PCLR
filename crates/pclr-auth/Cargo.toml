@@ -1,0 +1,15 @@
+[package]
+name = "pclr-auth"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+hex.workspace = true
+md-5.workspace = true
+pclr-platform = { path = "../pclr-platform" }
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true

@@ -1,0 +1,9 @@
+[package]
+name = "pclr-compat-pcl"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+pclr-core = { path = "../pclr-core" }
+serde_json.workspace = true

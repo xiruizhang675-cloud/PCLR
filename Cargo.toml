@@ -1,0 +1,39 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/pclr-core",
+    "crates/pclr-platform",
+    "crates/pclr-compat-pcl",
+    "crates/pclr-download",
+    "crates/pclr-auth",
+    "crates/pclr-minecraft",
+    "crates/pclr-resources",
+    "app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+futures-util = "0.3"
+hex = "0.4"
+md-5 = "0.10"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream", "gzip"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = "0.10"
+slint = "1.19.1"
+slint-build = "1.19.1"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "fs", "io-util", "sync", "time", "macros", "process"] }
+toml = "0.8"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"

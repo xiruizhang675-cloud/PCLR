@@ -1,0 +1,137 @@
+// Authentic Material Design 3 (Material You) Tonal Color System
+// Supports Light & Dark schemes across 4 harmonized HCT seed themes:
+//   0: Cobalt Blue  (#3B5BA9)
+//   1: Pine Emerald (#006A60)
+//   2: Terracotta   (#9C422B)
+//   3: M3 Lavender  (#6750A4)
+export global M3 {
+    in-out property <bool> dark: false;
+    in-out property <int> seed: 0;
+
+    // ==================== Primary Roles ====================
+    out property <color> primary:
+        seed == 1 ? (dark ? #53DBC9 : #006A60) :
+        seed == 2 ? (dark ? #FFB5A0 : #9C422B) :
+        seed == 3 ? (dark ? #D0BCFF : #6750A4) :
+        (dark ? #B4C5FF : #3B5BA9);
+
+    out property <color> on-primary:
+        seed == 1 ? (dark ? #003731 : #FFFFFF) :
+        seed == 2 ? (dark ? #5E1705 : #FFFFFF) :
+        seed == 3 ? (dark ? #381E72 : #FFFFFF) :
+        (dark ? #002A77 : #FFFFFF);
+
+    out property <color> primary-container:
+        seed == 1 ? (dark ? #005048 : #74F8E5) :
+        seed == 2 ? (dark ? #7D2B16 : #FFDBD1) :
+        seed == 3 ? (dark ? #4F378B : #EADDFF) :
+        (dark ? #1F428F : #DBE1FF);
+
+    out property <color> on-primary-container:
+        seed == 1 ? (dark ? #74F8E5 : #00201C) :
+        seed == 2 ? (dark ? #FFDBD1 : #3C0800) :
+        seed == 3 ? (dark ? #EADDFF : #21005D) :
+        (dark ? #DBE1FF : #00174B);
+
+    // ==================== Secondary Roles ====================
+    out property <color> secondary:
+        seed == 1 ? (dark ? #B1CCC6 : #4A635F) :
+        seed == 2 ? (dark ? #E7BDB2 : #77574E) :
+        seed == 3 ? (dark ? #CCC2DC : #625B71) :
+        (dark ? #C1C5DD : #585E71);
+
+    out property <color> secondary-container:
+        seed == 1 ? (dark ? #334B47 : #CCE8E2) :
+        seed == 2 ? (dark ? #5D4037 : #FFDBD1) :
+        seed == 3 ? (dark ? #4A4458 : #E8DEF8) :
+        (dark ? #404659 : #DCE2F9);
+
+    out property <color> on-secondary-container:
+        seed == 1 ? (dark ? #CCE8E2 : #05201C) :
+        seed == 2 ? (dark ? #FFDBD1 : #2C150F) :
+        seed == 3 ? (dark ? #E8DEF8 : #1D192B) :
+        (dark ? #DCE2F9 : #151B2C);
+
+    // ==================== Tertiary Roles ====================
+    out property <color> tertiary-container:
+        seed == 1 ? (dark ? #2C4A60 : #CBE6FF) :
+        seed == 2 ? (dark ? #534619 : #F5E1A7) :
+        seed == 3 ? (dark ? #633B48 : #FFD8E4) :
+        (dark ? #5A3D59 : #FDD7F9);
+
+    out property <color> on-tertiary-container:
+        seed == 1 ? (dark ? #CBE6FF : #001E30) :
+        seed == 2 ? (dark ? #F5E1A7 : #231B00) :
+        seed == 3 ? (dark ? #FFD8E4 : #31111D) :
+        (dark ? #FDD7F9 : #2A122B);
+
+    // ==================== Tonal Surface Hierarchy ====================
+    // Seed-harmonized neutrals: the hallmark of Material Design 3
+    out property <color> surface:
+        seed == 1 ? (dark ? #0E1513 : #F4FBF9) :
+        seed == 2 ? (dark ? #1A110F : #FFF8F6) :
+        seed == 3 ? (dark ? #141218 : #FEF7FF) :
+        (dark ? #111318 : #F9F9FF);
+
+    out property <color> surface-container-lowest:
+        dark ? #0C0E13 : #FFFFFF;
+
+    out property <color> surface-container-low:
+        seed == 1 ? (dark ? #161D1C : #EEF5F3) :
+        seed == 2 ? (dark ? #231917 : #FFF1ED) :
+        seed == 3 ? (dark ? #1D1B20 : #F7F2FA) :
+        (dark ? #191B21 : #F2F3FA);
+
+    out property <color> surface-container:
+        seed == 1 ? (dark ? #1A2120 : #E9EFED) :
+        seed == 2 ? (dark ? #271D1B : #FCEAE5) :
+        seed == 3 ? (dark ? #211F26 : #F3EDF7) :
+        (dark ? #1E2026 : #ECEEF6);
+
+    out property <color> surface-container-high:
+        seed == 1 ? (dark ? #252B2A : #E3E9E7) :
+        seed == 2 ? (dark ? #322825 : #F6E4DF) :
+        seed == 3 ? (dark ? #2B2930 : #ECE6F0) :
+        (dark ? #282A31 : #E6E8F0);
+
+    out property <color> surface-container-highest:
+        seed == 1 ? (dark ? #303635 : #DDE4E1) :
+        seed == 2 ? (dark ? #3D322F : #F0DFDA) :
+        seed == 3 ? (dark ? #36343B : #E6E0E9) :
+        (dark ? #33353C : #E0E2EB);
+
+    // ==================== Content & Outline Roles ====================
+    out property <color> on-surface:
+        dark ? #E3E2E9 : #1A1B21;
+
+    out property <color> on-surface-variant:
+        dark ? #C5C6D0 : #44464F;
+
+    out property <color> outline:
+        dark ? #8F909A : #757780;
+
+    out property <color> outline-variant:
+        dark ? #44464F : #C5C6D0;
+
+    // ==================== State Layers & Elevation ====================
+    out property <color> state-hover:
+        dark ? #E3E2E914 : #1A1B2112;
+
+    out property <color> state-pressed:
+        dark ? #E3E2E920 : #1A1B211C;
+
+    out property <color> primary-hover:
+        dark ? #FFFFFF1A : #FFFFFF1F;
+
+    out property <color> shadow-subtle:
+        dark ? #00000048 : #0F172A1A;
+
+    out property <color> card-rim:
+        dark ? #FFFFFF14 : #0F172A10;
+
+    // ==================== Semantic Status ====================
+    out property <color> success-container: dark ? #123828 : #D1FADF;
+    out property <color> on-success-container: dark ? #6CE9A6 : #065F46;
+    out property <color> warning-container: dark ? #3E2A0B : #FEF0C7;
+    out property <color> on-warning-container: dark ? #FEC84B : #92400E;
+}

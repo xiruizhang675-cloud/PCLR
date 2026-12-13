@@ -1,0 +1,15 @@
+[package]
+name = "pclr-minecraft"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+pclr-compat-pcl = { path = "../pclr-compat-pcl" }
+pclr-download = { path = "../pclr-download" }
+pclr-platform = { path = "../pclr-platform" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+zip.workspace = true

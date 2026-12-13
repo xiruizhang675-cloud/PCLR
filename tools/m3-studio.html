@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PCLR · Material Design 3 白纸布局设计器</title>
+<style>
+  :root {
+    --studio-bg: #121418;
+    --studio-panel: #191c22;
+    --studio-panel-2: #21252d;
+    --studio-border: #2c313c;
+    --studio-text: #e8ecf4;
+    --studio-muted: #939cad;
+    --studio-accent: #7aa2ff;
+  }
+
+  * { box-sizing: border-box; user-select: none; }
+  input, textarea, select { user-select: text; }
+
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    font-family: "Microsoft YaHei UI", "HarmonyOS Sans SC", "Segoe UI", Roboto, system-ui, sans-serif;
+    background: var(--studio-bg); color: var(--studio-text);
+    font-size: 13px;
+  }
+
+  /* ==================== Studio Shell ==================== */
+  .app {
+    display: grid;
+    grid-template-rows: 52px 1fr;
+    grid-template-columns: 280px 1fr 296px;
+    width: 100vw; height: 100vh;
+  }
+  .app.preview-mode {
+    grid-template-columns: 0 1fr 0;
+  }
+  .app.preview-mode .left-panel,
+  .app.preview-mode .right-panel {
+    display: none;
+  }
+
+  /* ==================== Top Bar ==================== */
+  .topbar {
+    grid-column: 1 / -1;
+    background: var(--studio-panel);
+    border-bottom: 1px solid var(--studio-border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; gap: 12px; z-index: 20;
+  }
+  .tb-group { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+  .brand {
+    display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px;
+    padding-right: 10px; border-right: 1px solid var(--studio-border);
+  }
+  .brand-badge {
+    width: 26px; height: 26px; border-radius: 8px;
+    background: linear-gradient(135deg, #4f7cff, #8c6cff);
+    display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px;
+  }
+
+  .tb-btn {
+    height: 32px; padding: 0 11px; border-radius: 8px;
+    border: 1px solid var(--studio-border); background: var(--studio-panel-2);
+    color: var(--studio-text); cursor: pointer; font-size: 12px; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 6px; transition: 0.14s;
+    white-space: nowrap;
+  }
+  .tb-btn:hover { background: #2c313d; border-color: #3d4454; }
+  .tb-btn.active { background: #2d3c66; border-color: var(--studio-accent); color: #dce7ff; }
+  .tb-btn.primary {
+    background: #3b63d6; border-color: #4f78eb; color: #fff; font-weight: 600;
+  }
+  .tb-btn.primary:hover { background: #4a72e4; }
+  .tb-btn.danger:hover { background: #5a2229; border-color: #9e3d49; color: #ffd4d8; }
+
+  .tb-select {
+    height: 32px; padding: 0 8px; border-radius: 8px;
+    border: 1px solid var(--studio-border); background: var(--studio-panel-2);
+    color: var(--studio-text); font-size: 12px; outline: none;
+  }
+  .seed-picker {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 32px; padding: 0 8px; border-radius: 8px;
+    border: 1px solid var(--studio-border); background: var(--studio-panel-2);
+    font-size: 12px;
+  }
+  .seed-picker input[type="color"] {
+    width: 20px; height: 20px; border: none; padding: 0; background: transparent; cursor: pointer;
+  }
+  .seed-preset {
+    width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.25);
+    cursor: pointer; transition: transform 0.12s;
+  }
+  .seed-preset:hover { transform: scale(1.18); }
+
+  /* ==================== Left Component Palette ==================== */
+  .left-panel {
+    background: var(--studio-panel);
+    border-right: 1px solid var(--studio-border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .panel-header {
+    padding: 12px 12px 8px; border-bottom: 1px solid var(--studio-border);
+  }
+  .search-input {
+    width: 100%; height: 34px; border-radius: 8px;
+    border: 1px solid var(--studio-border); background: var(--studio-bg);
+    color: var(--studio-text); padding: 0 10px; font-size: 12.5px; outline: none;
+  }
+  .search-input:focus { border-color: var(--studio-accent); }
+  .palette-scroll {
+    flex: 1; overflow-y: auto; padding: 10px 10px 24px;
+  }
+  .cat-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--studio-muted); margin: 12px 4px 6px; display: flex; justify-content: space-between;
+  }
+  .cat-title:first-child { margin-top: 2px; }
+  .palette-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  .palette-item {
+    background: var(--studio-panel-2); border: 1px solid var(--studio-border);
+    border-radius: 10px; padding: 9px 8px; cursor: grab;
+    display: flex; flex-direction: column; gap: 5px; transition: 0.14s;
+  }
+  .palette-item:hover {
+    border-color: var(--studio-accent); background: #262c38; transform: translateY(-1px);
+  }
+  .palette-item:active { cursor: grabbing; }
+  .palette-item .pi-head {
+    display: flex; align-items: center; gap: 6px; color: #dbe5ff; font-size: 12px; font-weight: 600;
+  }
+  .palette-item .pi-sub {
+    font-size: 10.5px; color: var(--studio-muted); line-height: 1.25;
+  }
+  .palette-item svg { width: 15px; height: 15px; fill: var(--studio-accent); flex-shrink: 0; }
+
+  /* ==================== Center Stage & Blank Canvas ==================== */
+  .stage {
+    position: relative; overflow: auto;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(255,255,255,0.06) 1px, transparent 0);
+    background-size: 20px 20px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 36px;
+  }
+  .canvas-frame {
+    position: relative; flex-shrink: 0;
+    border-radius: 14px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+    background: var(--m3-surface);
+    color: var(--m3-on-surface);
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .canvas-frame.show-grid::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(to right, var(--m3-grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--m3-grid-line) 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+  .canvas-empty-hint {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 8px;
+    pointer-events: none; color: var(--m3-on-surface-variant); opacity: 0.65;
+    text-align: center; padding: 24px;
+  }
+  .canvas-empty-hint h3 { margin: 0; font-size: 18px; font-weight: 600; color: var(--m3-on-surface); }
+  .canvas-empty-hint p { margin: 0; font-size: 13px; max-width: 420px; line-height: 1.6; }
+
+  /* Smart Alignment Guides */
+  .guide-line {
+    position: absolute; pointer-events: none; z-index: 9998; display: none;
+    background: #ff4d7d;
+  }
+  .guide-line.v { width: 1px; top: 0; bottom: 0; }
+  .guide-line.h { height: 1px; left: 0; right: 0; }
+
+  /* ==================== Placed Canvas Node Wrapper ==================== */
+  .node {
+    position: absolute; cursor: move;
+  }
+  .preview-mode .node { cursor: default; }
+  .node-content {
+    width: 100%; height: 100%; position: relative;
+  }
+  .node.selected {
+    outline: 2px solid #4f7cff;
+    outline-offset: 1px;
+  }
+  .preview-mode .node.selected { outline: none; }
+  .node:hover:not(.selected) {
+    outline: 1px dashed rgba(79, 124, 255, 0.65);
+    outline-offset: 1px;
+  }
+  .preview-mode .node:hover { outline: none; }
+
+  /* 8 Resize Handles */
+  .handle {
+    position: absolute; width: 9px; height: 9px; border-radius: 50%;
+    background: #fff; border: 2px solid #4f7cff; z-index: 10; display: none;
+  }
+  .node.selected .handle { display: block; }
+  .preview-mode .node .handle { display: none !important; }
+  .handle.nw { left: -5px; top: -5px; cursor: nwse-resize; }
+  .handle.n  { left: calc(50% - 4.5px); top: -5px; cursor: ns-resize; }
+  .handle.ne { right: -5px; top: -5px; cursor: nesw-resize; }
+  .handle.e  { right: -5px; top: calc(50% - 4.5px); cursor: ew-resize; }
+  .handle.se { right: -5px; bottom: -5px; cursor: nwse-resize; }
+  .handle.s  { left: calc(50% - 4.5px); bottom: -5px; cursor: ns-resize; }
+  .handle.sw { left: -5px; bottom: -5px; cursor: nesw-resize; }
+  .handle.w  { left: -5px; top: calc(50% - 4.5px); cursor: ew-resize; }
+
+  /* Floating Mini Action Bar on selected item */
+  .node-toolbar {
+    position: absolute; top: -32px; right: 0; height: 26px;
+    background: #1b1f29; border: 1px solid #384052; border-radius: 7px;
+    display: none; align-items: center; gap: 2px; padding: 0 4px; z-index: 20;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+  }
+  .node.selected .node-toolbar { display: flex; }
+  .preview-mode .node-toolbar { display: none !important; }
+  .node-toolbar button {
+    border: none; background: transparent; color: #dbe4f5; cursor: pointer;
+    height: 20px; padding: 0 5px; border-radius: 4px; font-size: 11px;
+  }
+  .node-toolbar button:hover { background: #2f3748; }
+  .node-toolbar button.del:hover { background: #7a2631; color: #fff; }
+
+  /* ==================== Right Property Inspector ==================== */
+  .right-panel {
+    background: var(--studio-panel);
+    border-left: 1px solid var(--studio-border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .inspector-scroll {
+    flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .prop-section {
+    background: var(--studio-panel-2); border: 1px solid var(--studio-border);
+    border-radius: 10px; padding: 11px; display: flex; flex-direction: column; gap: 9px;
+  }
+  .prop-section-title {
+    font-size: 11px; font-weight: 700; color: var(--studio-muted);
+    text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  .prop-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .prop-field { display: flex; flex-direction: column; gap: 4px; }
+  .prop-field label { font-size: 11px; color: var(--studio-muted); }
+  .prop-field input, .prop-field select, .prop-field textarea {
+    width: 100%; border-radius: 7px; border: 1px solid var(--studio-border);
+    background: var(--studio-bg); color: var(--studio-text);
+    padding: 6px 8px; font-size: 12px; outline: none; font-family: inherit;
+  }
+  .prop-field textarea { resize: vertical; min-height: 54px; }
+  .prop-field input:focus, .prop-field select:focus, .prop-field textarea:focus {
+    border-color: var(--studio-accent);
+  }
+  .icon-picker-grid {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
+  }
+  .icon-pick-btn {
+    height: 30px; border-radius: 6px; border: 1px solid var(--studio-border);
+    background: var(--studio-bg); cursor: pointer; display: grid; place-items: center;
+  }
+  .icon-pick-btn:hover { border-color: var(--studio-accent); }
+  .icon-pick-btn.active { background: #2d3c66; border-color: var(--studio-accent); }
+  .icon-pick-btn svg { width: 16px; height: 16px; fill: #dfe7f7; }
+
+  .layer-list { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; }
+  .layer-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 8px; border-radius: 7px; cursor: pointer;
+    background: var(--studio-bg); border: 1px solid transparent; font-size: 12px;
+  }
+  .layer-row:hover { border-color: var(--studio-border); }
+  .layer-row.active { border-color: var(--studio-accent); background: #222d4a; }
+  .layer-row span.dim { color: var(--studio-muted); font-size: 10.5px; }
+
+  /* ==================== Authentic Material Design 3 Component Styles ==================== */
+  .m3-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .m3-icon svg { width: 100%; height: 100%; fill: currentColor; }
+
+  /* Cards */
+  .m3-card {
+    width: 100%; height: 100%; padding: 18px; display: flex; flex-direction: column; gap: 8px;
+    overflow: hidden; position: relative;
+  }
+  .m3-card.elevated {
+    background: var(--m3-surface-container-low);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.16), 0 4px 10px rgba(0,0,0,0.08);
+  }
+  .m3-card.filled { background: var(--m3-surface-container-highest); }
+  .m3-card.outlined { background: var(--m3-surface); border: 1px solid var(--m3-outline-variant); }
+  .m3-card-title { font-size: 16px; font-weight: 600; color: var(--m3-on-surface); line-height: 1.3; }
+  .m3-card-sub { font-size: 13px; color: var(--m3-on-surface-variant); line-height: 1.5; }
+
+  /* Collapsible Card */
+  .m3-collapsible {
+    width: 100%; height: 100%; background: var(--m3-surface-container-low);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.14), 0 3px 8px rgba(0,0,0,0.06);
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .m3-collapsible-head {
+    min-height: 54px; padding: 12px 18px; display: flex; align-items: center;
+    justify-content: space-between; gap: 10px;
+  }
+  .m3-collapsible-body {
+    padding: 0 18px 16px; color: var(--m3-on-surface-variant); font-size: 13px; line-height: 1.5;
+  }
+
+  /* Buttons */
+  .m3-btn {
+    width: 100%; height: 100%; display: inline-flex; align-items: center; justify-content: center;
+    gap: 8px; font-size: 14px; font-weight: 600; letter-spacing: 0.1px; padding: 0 20px;
+    white-space: nowrap; overflow: hidden; transition: filter 0.14s;
+  }
+  .m3-btn.filled { background: var(--m3-primary); color: var(--m3-on-primary); }
+  .m3-btn.tonal { background: var(--m3-secondary-container); color: var(--m3-on-secondary-container); }
+  .m3-btn.elevated {
+    background: var(--m3-surface-container-low); color: var(--m3-primary);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2), 0 2px 6px rgba(0,0,0,0.1);
+  }
+  .m3-btn.outlined {
+    background: transparent; color: var(--m3-primary); border: 1px solid var(--m3-outline);
+  }
+  .m3-btn.text { background: transparent; color: var(--m3-primary); }
+
+  /* FAB & Extended FAB */
+  .m3-fab {
+    width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+    gap: 10px; background: var(--m3-primary-container); color: var(--m3-on-primary-container);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.22), 0 1px 3px rgba(0,0,0,0.16);
+    font-size: 14.5px; font-weight: 600; padding: 0 18px;
+  }
+  .m3-fab.primary-solid {
+    background: var(--m3-primary); color: var(--m3-on-primary);
+  }
+
+  /* Icon Button */
+  .m3-icon-btn {
+    width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center;
+  }
+  .m3-icon-btn.standard { color: var(--m3-on-surface-variant); }
+  .m3-icon-btn.filled { background: var(--m3-primary); color: var(--m3-on-primary); }
+  .m3-icon-btn.tonal { background: var(--m3-secondary-container); color: var(--m3-on-secondary-container); }
+  .m3-icon-btn.outlined { border: 1px solid var(--m3-outline); color: var(--m3-on-surface-variant); }
+
+  /* Segmented Button */
+  .m3-segmented {
+    width: 100%; height: 100%; display: flex; border: 1px solid var(--m3-outline);
+    overflow: hidden;
+  }
+  .m3-seg-item {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+    font-size: 13px; font-weight: 600; color: var(--m3-on-surface);
+    border-right: 1px solid var(--m3-outline);
+  }
+  .m3-seg-item:last-child { border-right: none; }
+  .m3-seg-item.active {
+    background: var(--m3-secondary-container); color: var(--m3-on-secondary-container);
+  }
+
+  /* Navigation Rail */
+  .m3-nav-rail {
+    width: 100%; height: 100%; background: var(--m3-surface-container);
+    display: flex; flex-direction: column; align-items: center; padding: 16px 6px; gap: 14px;
+    overflow: hidden;
+  }
+  .m3-rail-item {
+    display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%;
+  }
+  .m3-rail-pill {
+    width: 56px; height: 32px; border-radius: 16px; display: grid; place-items: center;
+    color: var(--m3-on-surface-variant);
+  }
+  .m3-rail-item.active .m3-rail-pill {
+    background: var(--m3-secondary-container); color: var(--m3-on-secondary-container);
+  }
+  .m3-rail-label { font-size: 11.5px; font-weight: 600; color: var(--m3-on-surface-variant); }
+  .m3-rail-item.active .m3-rail-label { color: var(--m3-on-surface); }
+
+  /* Navigation Drawer */
+  .m3-nav-drawer {
+    width: 100%; height: 100%; background: var(--m3-surface-container-low);
+    padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; overflow: hidden;
+  }
+  .m3-drawer-head {
+    font-size: 13px; font-weight: 700; color: var(--m3-on-surface-variant);
+    padding: 8px 14px 10px;
+  }
+  .m3-drawer-item {
+    height: 46px; border-radius: 23px; padding: 0 16px; display: flex; align-items: center; gap: 12px;
+    font-size: 13.5px; font-weight: 600; color: var(--m3-on-surface-variant);
+  }
+  .m3-drawer-item.active {
+    background: var(--m3-secondary-container); color: var(--m3-on-secondary-container);
+  }
+
+  /* Navigation Bar */
+  .m3-nav-bar {
+    width: 100%; height: 100%; background: var(--m3-surface-container);
+    display: flex; align-items: center; justify-content: space-around; padding: 0 12px;
+  }
+
+  /* Top App Bar */
+  .m3-top-bar {
+    width: 100%; height: 100%; background: var(--m3-surface);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 16px; gap: 12px;
+  }
+  .m3-top-bar.elevated { background: var(--m3-surface-container); }
+
+  /* Tabs */
+  .m3-tabs {
+    width: 100%; height: 100%; background: var(--m3-surface);
+    border-bottom: 1px solid var(--m3-surface-container-highest);
+    display: flex; align-items: stretch;
+  }
+  .m3-tab {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+    font-size: 13.5px; font-weight: 600; color: var(--m3-on-surface-variant);
+    position: relative;
+  }
+  .m3-tab.active { color: var(--m3-primary); }
+  .m3-tab.active::after {
+    content: ""; position: absolute; bottom: 0; left: 22%; right: 22%; height: 3px;
+    border-radius: 3px 3px 0 0; background: var(--m3-primary);
+  }
+
+  /* Search Bar */
+  .m3-searchbar {
+    width: 100%; height: 100%; background: var(--m3-surface-container-high);
+    display: flex; align-items: center; padding: 0 16px; gap: 12px;
+    color: var(--m3-on-surface-variant); font-size: 14px;
+  }
+
+  /* Text Fields */
+  .m3-field-filled {
+    width: 100%; height: 100%; background: var(--m3-surface-container-highest);
+    border-radius: 6px 6px 0 0; border-bottom: 2px solid var(--m3-primary);
+    padding: 8px 14px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  }
+  .m3-field-outlined {
+    width: 100%; height: 100%; background: transparent;
+    border: 1.5px solid var(--m3-outline);
+    padding: 8px 14px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  }
+  .m3-field-label { font-size: 11px; color: var(--m3-primary); font-weight: 600; }
+  .m3-field-val { font-size: 14px; color: var(--m3-on-surface); }
+
+  /* Switch, Checkbox, Radio, Slider */
+  .m3-control-row {
+    width: 100%; height: 100%; display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 0 8px;
+  }
+  .m3-switch-track {
+    width: 52px; height: 32px; border-radius: 16px; padding: 4px;
+    background: var(--m3-primary); display: flex; align-items: center; justify-content: flex-end;
+    flex-shrink: 0;
+  }
+  .m3-switch-track.off {
+    background: var(--m3-surface-container-highest); border: 2px solid var(--m3-outline);
+    justify-content: flex-start;
+  }
+  .m3-switch-thumb {
+    width: 24px; height: 24px; border-radius: 50%; background: var(--m3-on-primary);
+    display: grid; place-items: center; color: var(--m3-primary);
+  }
+  .m3-switch-track.off .m3-switch-thumb {
+    width: 16px; height: 16px; background: var(--m3-outline); margin-left: 2px;
+  }
+
+  .m3-slider-wrap {
+    width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 0 8px;
+  }
+  .m3-slider-track {
+    height: 12px; border-radius: 6px; background: var(--m3-secondary-container); position: relative;
+    display: flex; align-items: center;
+  }
+  .m3-slider-fill {
+    height: 100%; border-radius: 6px 2px 2px 6px; background: var(--m3-primary);
+  }
+  .m3-slider-handle {
+    width: 4px; height: 28px; border-radius: 2px; background: var(--m3-primary);
+    margin: 0 4px;
+  }
+
+  /* Chips */
+  .m3-chips-wrap {
+    width: 100%; height: 100%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px;
+  }
+  .m3-chip {
+    height: 32px; padding: 0 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12.5px; font-weight: 600; border: 1px solid var(--m3-outline);
+    color: var(--m3-on-surface-variant);
+  }
+  .m3-chip.selected {
+    background: var(--m3-secondary-container); color: var(--m3-on-secondary-container);
+    border-color: transparent;
+  }
+
+  /* List Item */
+  .m3-list-item {
+    width: 100%; height: 100%; background: var(--m3-surface-container-low);
+    padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  }
+  .m3-avatar {
+    width: 40px; height: 40px; border-radius: 50%; background: var(--m3-primary-container);
+    color: var(--m3-on-primary-container); display: grid; place-items: center;
+    font-weight: 700; font-size: 15px; flex-shrink: 0;
+  }
+
+  /* Progress & Snackbar */
+  .m3-linear-prog {
+    width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 0 4px;
+  }
+  .m3-prog-track {
+    width: 100%; height: 6px; border-radius: 3px; background: var(--m3-secondary-container); overflow: hidden;
+  }
+  .m3-prog-bar { height: 100%; border-radius: 3px; background: var(--m3-primary); }
+
+  .m3-snackbar {
+    width: 100%; height: 100%; background: var(--m3-inverse-surface); color: var(--m3-inverse-on-surface);
+    padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.28); font-size: 13.5px;
+  }
+
+  .m3-dialog {
+    width: 100%; height: 100%; background: var(--m3-surface-container-high);
+    padding: 24px; display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.28);
+  }
+
+  /* Toast notification inside studio */
+  .studio-toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #28334d; color: #eef4ff; border: 1px solid #4c6cb5;
+    padding: 9px 18px; border-radius: 10px; font-size: 13px; font-weight: 500;
+    opacity: 0; pointer-events: none; transition: 0.22s; z-index: 99999;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+  }
+  .studio-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Modal for JSON export/import */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 9999;
+    display: none; align-items: center; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: 680px; max-width: 92vw; background: var(--studio-panel);
+    border: 1px solid var(--studio-border); border-radius: 16px; padding: 18px;
+    display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+  }
+  .modal-box textarea {
+    width: 100%; height: 320px; border-radius: 10px; border: 1px solid var(--studio-border);
+    background: var(--studio-bg); color: #cde0ff; padding: 12px;
+    font-family: Consolas, "Cascadia Code", monospace; font-size: 12px; resize: none;
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- ==================== Top Studio Bar ==================== -->
+  <header class="topbar">
+    <div class="tb-group">
+      <div class="brand">
+        <div class="brand-badge">M3</div>
+        <span>PCLR Material 3 白纸设计器</span>
+      </div>
+      <select class="tb-select" id="canvasSizeSelect" title="画布窗口尺寸">
+        <option value="1080x680">1080 × 680 (标准桌面)</option>
+        <option value="1200x740">1200 × 740 (宽屏桌面)</option>
+        <option value="960x620">960 × 620 (紧凑桌面)</option>
+      </select>
+      <div class="seed-picker" title="Material You 任意种子色">
+        <span style="color:var(--studio-muted)">种子色</span>
+        <input type="color" id="seedColorInput" value="#3B5BA9" />
+        <div class="seed-preset" style="background:#3B5BA9" data-seed="#3B5BA9" title="钴蓝"></div>
+        <div class="seed-preset" style="background:#006A60" data-seed="#006A60" title="松林翡翠"></div>
+        <div class="seed-preset" style="background:#9C422B" data-seed="#9C422B" title="陶瓦暖橙"></div>
+        <div class="seed-preset" style="background:#6750A4" data-seed="#6750A4" title="M3 经典紫"></div>
+        <div class="seed-preset" style="background:#386A20" data-seed="#386A20" title="草方块绿"></div>
+      </div>
+      <button class="tb-btn" id="btnThemeMode">☀ 明亮模式</button>
+    </div>
+
+    <div class="tb-group">
+      <button class="tb-btn active" id="btnGridSnap">⊞ 吸附网格 (8px)</button>
+      <button class="tb-btn" id="btnUndo" title="撤销 Ctrl+Z">↶ 撤销</button>
+      <button class="tb-btn" id="btnRedo" title="重做 Ctrl+Y">↷ 重做</button>
+      <button class="tb-btn" id="btnPreview">👁 纯净预览</button>
+      <button class="tb-btn danger" id="btnClear">清空为白纸</button>
+      <button class="tb-btn" id="btnImport">导入 JSON</button>
+      <button class="tb-btn primary" id="btnExport">导出布局给我</button>
+    </div>
+  </header>
+
+  <!-- ==================== Left M3 Component Library ==================== -->
+  <aside class="left-panel">
+    <div class="panel-header">
+      <input class="search-input" id="paletteSearch" placeholder="搜索 Material 3 组件（如 FAB、卡片、导航）..." />
+    </div>
+    <div class="palette-scroll" id="paletteList"></div>
+  </aside>
+
+  <!-- ==================== Center Blank Canvas ==================== -->
+  <main class="stage" id="stage">
+    <div class="canvas-frame show-grid" id="canvas" style="width:1080px;height:680px;">
+      <div class="canvas-empty-hint" id="emptyHint">
+        <h3>这是一张干净的 Material Design 3 白纸</h3>
+        <p>从左侧拖放（或单击）任意 Google Material 3 组件到这里，自由移动位置、拖拽边缘缩放、在右侧修改文案与色彩角色。摆出你最满意的 PCLR 界面后，点右上角「导出布局给我」即可！</p>
+      </div>
+      <div class="guide-line v" id="guideV"></div>
+      <div class="guide-line h" id="guideH"></div>
+    </div>
+  </main>
+
+  <!-- ==================== Right Property Inspector ==================== -->
+  <aside class="right-panel">
+    <div class="inspector-scroll" id="inspector"></div>
+  </aside>
+</div>
+
+<!-- Export / Import JSON Modal -->
+<div class="modal-backdrop" id="jsonModal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong id="modalTitle" style="font-size:15px;">导出 PCLR Material 3 布局 JSON</strong>
+      <button class="tb-btn" id="btnCloseModal">关闭</button>
+    </div>
+    <div style="font-size:12px;color:var(--studio-muted);" id="modalDesc">
+      你可以直接点「下载 JSON 文件」保存到电脑（例如放到 d:\PCL_Rust\），或点「复制 JSON」直接粘贴发给我，我会按你的精确坐标、尺寸和配色 1:1 实现到 PCLR 的 Slint 原生界面中。
+    </div>
+    <textarea id="modalTextarea" spellcheck="false"></textarea>
+    <div style="display:flex;justify-content:flex-end;gap:8px;" id="modalActions"></div>
+  </div>
+</div>
+
+<div class="studio-toast" id="toast"></div>
+
+<script>
+// ==================== 1. Built-in Offline Google Material Symbols Rounded SVGs ====================
+const ICONS = {
+  play: "M8 6.82v10.36c0 .79.87 1.27 1.54.84l8.14-5.18a1 1 0 0 0 0-1.69L9.54 5.98A.998.998 0 0 0 8 6.82z",
+  home: "M10 19v-5h4v5c0 .55.45 1 1 1h3c.55 0 1-.45 1-1v-7h1.7c.46 0 .68-.57.33-.87L12.67 3.6c-.38-.34-.96-.34-1.34 0l-8.36 7.53c-.34.3-.13.87.33.87H5v7c0 .55.45 1 1 1h3c.55 0 1-.45 1-1z",
+  layers: "M12.6 18.06c-.36.28-.87.28-1.23 0l-6.15-4.78a.99.99 0 0 0-1.22 0 .99.99 0 0 0 0 1.56l6.76 5.26c.72.56 1.73.56 2.46 0l6.76-5.26a.99.99 0 0 0 0-1.56.99.99 0 0 0-1.22 0l-6.16 4.78zm.62-3.52 6.76-5.26c.51-.4.51-1.18 0-1.58l-6.76-5.26a2.01 2.01 0 0 0-2.46 0L4.01 7.7c-.51.4-.51 1.18 0 1.58l6.76 5.26c.72.56 1.73.56 2.45 0z",
+  download: "M16.59 9H15V4c0-.55-.45-1-1-1h-4c-.55 0-1 .45-1 1v5H7.41c-.89 0-1.34 1.08-.71 1.71l4.59 4.59c.39.39 1.02.39 1.41 0l4.59-4.59c.63-.63.19-1.71-.7-1.71zM5 19c0 .55.45 1 1 1h12c.55 0 1-.45 1-1s-.45-1-1-1H6c-.55 0-1 .45-1 1z",
+  settings: "M19.5 12c0-.23-.01-.45-.03-.68l1.86-1.41c.4-.3.51-.86.26-1.3l-1.87-3.23a.987.987 0 0 0-1.25-.42l-2.15.91c-.37-.26-.76-.49-1.17-.68l-.29-2.31c-.06-.5-.49-.88-.99-.88h-3.73c-.51 0-.94.38-1 .88l-.29 2.31c-.41.19-.8.42-1.17.68l-2.15-.91c-.46-.2-1-.02-1.25.42L2.41 8.62c-.25.44-.14.99.26 1.3l1.86 1.41a7.343 7.343 0 0 0 0 1.35l-1.86 1.41c-.4.3-.51.86-.26 1.3l1.87 3.23c.25.44.79.62 1.25.42l2.15-.91c.37.26.76.49 1.17.68l.29 2.31c.06.5.49.88.99.88h3.73c.5 0 .93-.38.99-.88l.29-2.31c.41-.19.8-.42 1.17-.68l2.15.91c.46.2 1 .02 1.25-.42l1.87-3.23c.25-.44.14-.99-.26-1.3l-1.86-1.41c.03-.23.04-.45.04-.68zm-7.46 3.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z",
+  search: "M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l4.25 4.25c.41.41 1.08.41 1.49 0 .41-.41.41-1.08 0-1.49L15.5 14zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+  folder: "M20 6h-8l-1.41-1.41C10.21 4.21 9.7 4 9.17 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-1 12H5c-.55 0-1-.45-1-1V9c0-.55.45-1 1-1h14c.55 0 1 .45 1 1v8c0 .55-.45 1-1 1z",
+  star: "M12 17.27 16.15 19.78c.76.46 1.69-.22 1.49-1.08l-1.1-4.72 3.67-3.18c.67-.58.31-1.68-.57-1.75l-4.83-.41-1.89-4.46c-.34-.81-1.5-.81-1.84 0L9.19 8.63l-4.83.41c-.88.07-1.24 1.17-.57 1.75l3.67 3.18-1.1 4.72c-.2.86.73 1.54 1.49 1.08L12 17.27z",
+  add: "M18 13h-5v5c0 .55-.45 1-1 1s-1-.45-1-1v-5H6c-.55 0-1-.45-1-1s.45-1 1-1h5V6c0-.55.45-1 1-1s1 .45 1 1v5h5c.55 0 1 .45 1 1s-.45 1-1 1z",
+  check: "M9 16.17 5.53 12.7a.996.996 0 1 0-1.41 1.41l4.18 4.18c.39.39 1.02.39 1.41 0L20.29 7.71a.996.996 0 1 0-1.41-1.41L9 16.17z",
+  menu: "M4 18h16c.55 0 1-.45 1-1s-.45-1-1-1H4c-.55 0-1 .45-1 1s.45 1 1 1zm0-5h16c.55 0 1-.45 1-1s-.45-1-1-1H4c-.55 0-1 .45-1 1s.45 1 1 1zM3 7c0 .55.45 1 1 1h16c.55 0 1-.45 1-1s-.45-1-1-1H4c-.55 0-1 .45-1 1z",
+  person: "M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v1c0 .55.45 1 1 1h14c.55 0 1-.45 1-1v-1c0-2.66-5.33-4-8-4z",
+  extension: "M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5a2.7 2.7 0 0 1 0 5.4H2V20c0 1.1.9 2 2 2h3.8v-1.5a2.7 2.7 0 0 1 5.4 0V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z",
+  palette: "M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zM6.5 12c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z",
+  wifi: "M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8 3 3 3-3a4.237 4.237 0 0 0-6 0zm-4-4 2 2a7.074 7.074 0 0 1 10 0l2-2C15.14 9.14 8.87 9.14 5 13z",
+  bolt: "M11 21h-1l1-7H7.5c-.88 0-.33-.75-.31-.78C8.48 10.94 10.42 7.54 13.01 3h1l-1 7h3.51c.4 0 .62.19.4.66C12.97 17.55 11 21 11 21z",
+  chevronDown: "M15.88 9.29 12 13.17 8.12 9.29a.996.996 0 1 0-1.41 1.41l4.59 4.59c.39.39 1.02.39 1.41 0l4.59-4.59a.996.996 0 0 0 0-1.41c-.39-.38-1.03-.39-1.42 0z",
+  moreVert: "M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
+  notifications: "M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z",
+  terminal: "M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16c1.1 0 2-.9 2-2V6a2 2 0 0 0-2-2zm0 14H4V8h16v10zm-2-1h-6v-2h6v2zM7.5 17l-1.41-1.41L8.67 13l-2.59-2.59L7.5 9l4 4-4 4z",
+  shield: "M11.19 1.36 4.19 4.47C3.47 4.79 3 5.51 3 6.3V11c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V6.3c0-.79-.47-1.51-1.19-1.83l-7-3.11c-.51-.23-1.11-.23-1.62 0zm-1.9 14.93L6.7 13.7a.996.996 0 1 1 1.41-1.41L10 14.17l5.88-5.88a.996.996 0 1 1 1.41 1.41l-6.59 6.59a.996.996 0 0 1-1.41 0z",
+  tune: "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z",
+  refresh: "M17.65 6.35a7.95 7.95 0 0 0-6.48-2.31c-3.67.37-6.69 3.35-7.1 7.02C3.52 15.91 7.27 20 12 20c3.19 0 5.93-1.87 7.21-4.56.32-.67-.16-1.44-.9-1.44-.37 0-.72.2-.88.53a5.994 5.994 0 0 1-6.8 3.31c-2.22-.49-4.01-2.3-4.48-4.52A6.002 6.002 0 0 1 12 6c1.66 0 3.14.69 4.22 1.78l-1.51 1.51c-.63.63-.19 1.71.7 1.71H19c.55 0 1-.45 1-1V6.41c0-.89-1.08-1.34-1.71-.71l-.64.65z",
+  cloud: "M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"
+};
+
+function iconSvg(name, size = 20) {
+  const path = ICONS[name] || ICONS.star;
+  return `<span class="m3-icon" style="width:${size}px;height:${size}px"><svg viewBox="0 0 24 24"><path d="${path}"/></svg></span>`;
+}
+
+// ==================== 2. Complete Google Material Design 3 Component Catalog ====================
+const CATALOG = [
+  // Navigation
+  {
+    category: "Navigation 导航",
+    type: "navigation-rail", name: "Navigation Rail", desc: "侧边图标导航轨", icon: "menu",
+    w: 84, h: 680,
+    defaults: { items: "启动:home,版本:layers,下载:download,联机:wifi,设置:settings", activeIndex: 0, radius: 0, showFab: true, fabIcon: "play", note: "" }
+  },
+  {
+    category: "Navigation 导航",
+    type: "navigation-drawer", name: "Navigation Drawer", desc: "侧边完整抽屉导航", icon: "layers",
+    w: 248, h: 680,
+    defaults: { title: "PCLR 启动器", items: "启动主页:home,版本管理:layers,模组下载:extension,联机大厅:wifi,设置:settings", activeIndex: 0, radius: 0, note: "" }
+  },
+  {
+    category: "Navigation 导航",
+    type: "navigation-bar", name: "Navigation Bar", desc: "底部/横向导航栏", icon: "home",
+    w: 520, h: 76,
+    defaults: { items: "首页:home,版本:layers,下载:download,设置:settings", activeIndex: 0, radius: 16, note: "" }
+  },
+  {
+    category: "Navigation 导航",
+    type: "top-app-bar", name: "Top App Bar", desc: "顶部应用标题栏", icon: "tune",
+    w: 960, h: 64,
+    defaults: { title: "Plain Craft Launcher Rust", icon: "menu", trailingIcon: "notifications", variant: "flat", radius: 0, note: "" }
+  },
+  {
+    category: "Navigation 导航",
+    type: "tabs", name: "Tabs 选项卡", desc: "M3 主选项卡栏", icon: "layers",
+    w: 420, h: 48,
+    defaults: { items: "全部版本,收藏,整合包,原版", activeIndex: 0, radius: 0, note: "" }
+  },
+
+  // Actions
+  {
+    category: "Actions 按钮与操作",
+    type: "extended-fab", name: "Extended FAB", desc: "扩展悬浮主按钮", icon: "play",
+    w: 176, h: 56,
+    defaults: { label: "启动游戏", icon: "play", variant: "primary", radius: 16, note: "" }
+  },
+  {
+    category: "Actions 按钮与操作",
+    type: "fab", name: "FAB 悬浮按钮", desc: "标准圆角悬浮按钮", icon: "add",
+    w: 56, h: 56,
+    defaults: { icon: "play", variant: "container", radius: 16, note: "" }
+  },
+  {
+    category: "Actions 按钮与操作",
+    type: "filled-button", name: "Filled Button", desc: "高强调胶囊按钮", icon: "bolt",
+    w: 136, h: 40,
+    defaults: { label: "立即下载", icon: "download", showIcon: true, radius: 20, note: "" }
+  },
+  {
+    category: "Actions 按钮与操作",
+    type: "tonal-button", name: "Tonal Button", desc: "色调填充次按钮", icon: "folder",
+    w: 136, h: 40,
+    defaults: { label: "打开目录", icon: "folder", showIcon: true, radius: 20, note: "" }
+  },
+  {
+    category: "Actions 按钮与操作",
+    type: "elevated-button", name: "Elevated Button", desc: "微阴影凸起按钮", icon: "refresh",
+    w: 136, h: 40,
+    defaults: { label: "刷新列表", icon: "refresh", showIcon: true, radius: 20, note: "" }
+  },
+  {
+    category: "Actions 按钮与操作",
+    type: "outlined-button", name: "Outlined Button", desc: "描边辅助按钮", icon: "settings",
+    w: 128, h: 40,
+    defaults: { label: "版本设置", icon: "settings", showIcon: false, radius: 20, note: "" }
+  },
+  {
+    category: "Actions 按钮与操作",
+    type: "text-button", name: "Text Button", desc: "低强调文本按钮", icon: "chevronDown",
+    w: 104, h: 40,
+    defaults: { label: "查看全部", icon: "", showIcon: false, radius: 20, note: "" }
+  },
+  {
+    category: "Actions 按钮与操作",
+    type: "icon-button", name: "Icon Button", desc: "圆形图标按钮", icon: "star",
+    w: 44, h: 44,
+    defaults: { icon: "star", variant: "tonal", radius: 22, note: "" }
+  },
+  {
+    category: "Actions 按钮与操作",
+    type: "segmented-button", name: "Segmented Btn", desc: "分段切换按钮组", icon: "tune",
+    w: 300, h: 40,
+    defaults: { items: "Fabric,NeoForge,Forge", activeIndex: 0, radius: 20, note: "" }
+  },
+
+  // Containment
+  {
+    category: "Containment 容器与卡片",
+    type: "elevated-card", name: "Elevated Card", desc: "阴影悬浮卡片", icon: "layers",
+    w: 340, h: 180,
+    defaults: { title: "1.21.4 Fabric 生电服", subtitle: "版本隔离已开启 · 42 个启用 Mod · 点击放置子组件或填写备注", radius: 20, colorRole: "surface-low", note: "" }
+  },
+  {
+    category: "Containment 容器与卡片",
+    type: "filled-card", name: "Filled Card", desc: "色调填充容器卡", icon: "palette",
+    w: 340, h: 180,
+    defaults: { title: "快捷启动区", subtitle: "支持切换为 Primary Container / Secondary Container 色调", radius: 20, colorRole: "primary-container", note: "" }
+  },
+  {
+    category: "Containment 容器与卡片",
+    type: "outlined-card", name: "Outlined Card", desc: "简洁描边卡片", icon: "shield",
+    w: 340, h: 160,
+    defaults: { title: "零 C 盘便携目录", subtitle: "所有本体与下载均存放在 PCLR 同级目录内", radius: 16, colorRole: "surface", note: "" }
+  },
+  {
+    category: "Containment 容器与卡片",
+    type: "collapsible-card", name: "Collapsible Card", desc: "可折叠动画卡片", icon: "chevronDown",
+    w: 440, h: 144,
+    defaults: { title: "Java 与内存高级配置", subtitle: "自动分配 4096 MB · Java 21 (便携运行时)", icon: "tune", radius: 18, note: "" }
+  },
+  {
+    category: "Containment 容器与卡片",
+    type: "dialog", name: "Dialog 弹窗", desc: "M3 对话框样式", icon: "notifications",
+    w: 360, h: 210,
+    defaults: { title: "检测到游戏崩溃", subtitle: "已自动分析日志：疑似 Sodium 与旧版光影冲突，建议更新模组。", label: "查看详情", radius: 28, note: "" }
+  },
+  {
+    category: "Containment 容器与卡片",
+    type: "divider", name: "Divider 分割线", desc: "水平/垂直分割线", icon: "menu",
+    w: 320, h: 12,
+    defaults: { variant: "horizontal", radius: 0, note: "" }
+  },
+
+  // Selection
+  {
+    category: "Selection 选择控件",
+    type: "switch", name: "Switch 开关", desc: "M3 滑块开关", icon: "check",
+    w: 240, h: 48,
+    defaults: { label: "启用版本隔离", checked: true, radius: 12, note: "" }
+  },
+  {
+    category: "Selection 选择控件",
+    type: "checkbox", name: "Checkbox 复选", desc: "复选框控件", icon: "check",
+    w: 220, h: 40,
+    defaults: { label: "启动后自动隐藏窗口", checked: true, radius: 8, note: "" }
+  },
+  {
+    category: "Selection 选择控件",
+    type: "radio", name: "Radio 单选组", desc: "单选按钮列表", icon: "tune",
+    w: 240, h: 112,
+    defaults: { items: "BMCLAPI 国内镜像,官方原版源,自动竞速", activeIndex: 2, radius: 8, note: "" }
+  },
+  {
+    category: "Selection 选择控件",
+    type: "slider", name: "Slider 滑块", desc: "M3 内存/参数滑块", icon: "tune",
+    w: 300, h: 56,
+    defaults: { label: "分配游戏内存", value: 65, valueText: "4096 MB", radius: 8, note: "" }
+  },
+  {
+    category: "Selection 选择控件",
+    type: "chips", name: "Chips 芯片组", desc: "筛选/标签芯片", icon: "star",
+    w: 340, h: 44,
+    defaults: { items: "1.21.4,Fabric,版本隔离,PCL 兼容", activeIndex: 0, radius: 8, note: "" }
+  },
+
+  // Text & Input
+  {
+    category: "Text & Input 文本与输入",
+    type: "search-bar", name: "Search Bar", desc: "M3 胶囊搜索栏", icon: "search",
+    w: 440, h: 52,
+    defaults: { label: "搜索 Mod、整合包或本地版本...", icon: "search", trailingIcon: "person", radius: 26, note: "" }
+  },
+  {
+    category: "Text & Input 文本与输入",
+    type: "outlined-textfield", name: "Outlined Field", desc: "描边输入框", icon: "terminal",
+    w: 300, h: 56,
+    defaults: { title: "游戏目录路径", label: "D:\\Games\\PCLR\\.minecraft", radius: 8, note: "" }
+  },
+  {
+    category: "Text & Input 文本与输入",
+    type: "filled-textfield", name: "Filled Field", desc: "填充输入框", icon: "terminal",
+    w: 300, h: 56,
+    defaults: { title: "离线玩家名称", label: "Steve", radius: 6, note: "" }
+  },
+  {
+    category: "Text & Input 文本与输入",
+    type: "typography", name: "Typography 文字", desc: "M3 标准字阶文本", icon: "palette",
+    w: 280, h: 48,
+    defaults: { label: "我的世界 · 立即启程", variant: "headline", radius: 0, note: "" }
+  },
+
+  // Communication & Lists
+  {
+    category: "Communication 列表与状态",
+    type: "list-item", name: "List Item 列表项", desc: "M3 版本/Mod 行", icon: "extension",
+    w: 460, h: 72,
+    defaults: { title: "1.21.1-NeoForge-机械动力", subtitle: "版本隔离 · 138 个启用 Mod · PCL Setup.ini", label: "NF", icon: "star", radius: 16, note: "" }
+  },
+  {
+    category: "Communication 列表与状态",
+    type: "linear-progress", name: "Linear Progress", desc: "M3 线性进度条", icon: "download",
+    w: 340, h: 44,
+    defaults: { label: "正在下载资源文件 · 18.4 MB/s", value: 68, radius: 4, note: "" }
+  },
+  {
+    category: "Communication 列表与状态",
+    type: "circular-progress", name: "Circular Progress", desc: "环形加载指示器", icon: "refresh",
+    w: 48, h: 48,
+    defaults: { value: 70, radius: 24, note: "" }
+  },
+  {
+    category: "Communication 列表与状态",
+    type: "snackbar", name: "Snackbar 提示条", desc: "反色悬浮通知条", icon: "notifications",
+    w: 380, h: 48,
+    defaults: { title: "已无损回写 PCL/Setup.ini", label: "撤销", radius: 8, note: "" }
+  },
+  {
+    category: "Communication 列表与状态",
+    type: "account-pill", name: "Account 账号卡", desc: "M3 玩家头像组件", icon: "person",
+    w: 220, h: 56,
+    defaults: { title: "Steve", subtitle: "微软正版已登录", label: "S", radius: 28, note: "" }
+  }
+];
+
+// ==================== 3. Material You Dynamic Tonal Palette Engine ====================
+function hexToHsl(hex) {
+  let r = parseInt(hex.slice(1, 3), 16) / 255;
+  let g = parseInt(hex.slice(3, 5), 16) / 255;
+  let b = parseInt(hex.slice(5, 7), 16) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0, l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+      case g: h = (b - r) / d + 2; break;
+      case b: h = (r - g) / d + 4; break;
+    }
+    h *= 60;
+  }
+  return [h, s * 100, l * 100];
+}
+
+function hsl(h, s, l) {
+  h = ((h % 360) + 360) % 360;
+  s = Math.max(0, Math.min(100, s));
+  l = Math.max(0, Math.min(100, l));
+  return `hsl(${h.toFixed(1)}, ${s.toFixed(1)}%, ${l.toFixed(1)}%)`;
+}
+
+function applyMaterialYouTheme(seedHex, dark) {
+  const [h, s] = hexToHsl(seedHex);
+  const ps = Math.max(38, Math.min(78, s));
+  const ss = Math.max(16, Math.min(34, s * 0.45));
+  const ns = Math.min(14, s * 0.22);
+  const th = (h + 60) % 360;
+  const el = document.getElementById("canvas");
+
+  const tokens = dark ? {
+    "--m3-primary": hsl(h, Math.min(85, ps + 12), 78),
+    "--m3-on-primary": hsl(h, ps, 18),
+    "--m3-primary-container": hsl(h, ps, 30),
+    "--m3-on-primary-container": hsl(h, Math.min(90, ps + 15), 90),
+    "--m3-secondary": hsl(h, ss, 76),
+    "--m3-secondary-container": hsl(h, ss, 30),
+    "--m3-on-secondary-container": hsl(h, ss + 8, 90),
+    "--m3-tertiary-container": hsl(th, ss + 10, 30),
+    "--m3-on-tertiary-container": hsl(th, ss + 15, 90),
+    "--m3-surface": hsl(h, ns, 8),
+    "--m3-surface-container-lowest": hsl(h, ns, 5),
+    "--m3-surface-container-low": hsl(h, ns, 11.5),
+    "--m3-surface-container": hsl(h, ns, 13.5),
+    "--m3-surface-container-high": hsl(h, ns, 17),
+    "--m3-surface-container-highest": hsl(h, ns, 21),
+    "--m3-on-surface": hsl(h, 8, 90),
+    "--m3-on-surface-variant": hsl(h, 10, 75),
+    "--m3-outline": hsl(h, 8, 58),
+    "--m3-outline-variant": hsl(h, 10, 29),
+    "--m3-inverse-surface": hsl(h, 10, 90),
+    "--m3-inverse-on-surface": hsl(h, 10, 18),
+    "--m3-grid-line": "rgba(255,255,255,0.045)"
+  } : {
+    "--m3-primary": hsl(h, ps, 42),
+    "--m3-on-primary": "#ffffff",
+    "--m3-primary-container": hsl(h, Math.min(92, ps + 18), 90),
+    "--m3-on-primary-container": hsl(h, ps, 15),
+    "--m3-secondary": hsl(h, ss, 42),
+    "--m3-secondary-container": hsl(h, ss + 12, 89),
+    "--m3-on-secondary-container": hsl(h, ss + 5, 16),
+    "--m3-tertiary-container": hsl(th, ss + 15, 90),
+    "--m3-on-tertiary-container": hsl(th, ss + 10, 18),
+    "--m3-surface": hsl(h, Math.min(28, ns * 1.8), 98.5),
+    "--m3-surface-container-lowest": "#ffffff",
+    "--m3-surface-container-low": hsl(h, Math.min(24, ns * 1.6), 96),
+    "--m3-surface-container": hsl(h, Math.min(22, ns * 1.5), 93.8),
+    "--m3-surface-container-high": hsl(h, Math.min(20, ns * 1.4), 91.5),
+    "--m3-surface-container-highest": hsl(h, Math.min(18, ns * 1.3), 89),
+    "--m3-on-surface": hsl(h, 12, 12),
+    "--m3-on-surface-variant": hsl(h, 10, 32),
+    "--m3-outline": hsl(h, 8, 48),
+    "--m3-outline-variant": hsl(h, 12, 80),
+    "--m3-inverse-surface": hsl(h, 10, 19),
+    "--m3-inverse-on-surface": hsl(h, 8, 95),
+    "--m3-grid-line": "rgba(15,23,42,0.045)"
+  };
+
+  for (const [k, v] of Object.entries(tokens)) el.style.setProperty(k, v);
+}
+
+// ==================== 4. Application State & History ====================
+const STORAGE_KEY = "pclr_m3_studio_v1";
+let state = {
+  canvasW: 1080,
+  canvasH: 680,
+  dark: false,
+  seedColor: "#3B5BA9",
+  snapGrid: true,
+  previewMode: false,
+  selectedId: null,
+  nextId: 1,
+  items: []
+};
+
+let undoStack = [];
+let redoStack = [];
+
+function snapshot() {
+  undoStack.push(JSON.stringify({ items: state.items, nextId: state.nextId }));
+  if (undoStack.length > 60) undoStack.shift();
+  redoStack = [];
+  saveLocal();
+}
+
+function saveLocal() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      canvasW: state.canvasW, canvasH: state.canvasH,
+      dark: state.dark, seedColor: state.seedColor,
+      nextId: state.nextId, items: state.items
+    }));
+  } catch {}
+}
+
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (Array.isArray(saved.items)) {
+      state.canvasW = saved.canvasW || 1080;
+      state.canvasH = saved.canvasH || 680;
+      state.dark = !!saved.dark;
+      state.seedColor = saved.seedColor || "#3B5BA9";
+      state.nextId = saved.nextId || (saved.items.length + 1);
+      state.items = saved.items;
+    }
+  } catch {}
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+// ==================== 5. Render Individual Material 3 Component HTML ====================
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+
+function resolveCardColors(role) {
+  switch (role) {
+    case "primary-container": return { bg: "var(--m3-primary-container)", fg: "var(--m3-on-primary-container)" };
+    case "secondary-container": return { bg: "var(--m3-secondary-container)", fg: "var(--m3-on-secondary-container)" };
+    case "tertiary-container": return { bg: "var(--m3-tertiary-container)", fg: "var(--m3-on-tertiary-container)" };
+    case "surface-high": return { bg: "var(--m3-surface-container-high)", fg: "var(--m3-on-surface)" };
+    case "surface": return { bg: "var(--m3-surface)", fg: "var(--m3-on-surface)" };
+    default: return { bg: "var(--m3-surface-container-low)", fg: "var(--m3-on-surface)" };
+  }
+}
+
+function renderComponentInner(item) {
+  const p = item.props;
+  const r = Number(p.radius ?? 16);
+
+  switch (item.type) {
+    case "navigation-rail": {
+      const entries = (p.items || "").split(",").map(s => s.trim()).filter(Boolean);
+      const fabHtml = p.showFab ? `
+        <div style="width:52px;height:52px;border-radius:16px;background:var(--m3-primary-container);color:var(--m3-on-primary-container);display:grid;place-items:center;margin-bottom:6px;box-shadow:0 2px 6px rgba(0,0,0,0.14)">
+          ${iconSvg(p.fabIcon || "play", 22)}
+        </div>` : "";
+      const listHtml = entries.map((e, i) => {
+        const [label, ic] = e.split(":");
+        return `<div class="m3-rail-item ${i === Number(p.activeIndex) ? "active" : ""}">
+          <div class="m3-rail-pill">${iconSvg(ic || "home", 20)}</div>
+          <div class="m3-rail-label">${esc(label)}</div>
+        </div>`;
+      }).join("");
+      return `<div class="m3-nav-rail" style="border-radius:${r}px">${fabHtml}${listHtml}</div>`;
+    }
+
+    case "navigation-drawer": {
+      const entries = (p.items || "").split(",").map(s => s.trim()).filter(Boolean);
+      const listHtml = entries.map((e, i) => {
+        const [label, ic] = e.split(":");
+        return `<div class="m3-drawer-item ${i === Number(p.activeIndex) ? "active" : ""}">
+          ${iconSvg(ic || "home", 20)}<span>${esc(label)}</span>
+        </div>`;
+      }).join("");
+      return `<div class="m3-nav-drawer" style="border-radius:${r}px">
+        <div class="m3-drawer-head">${esc(p.title || "PCLR")}</div>${listHtml}
+      </div>`;
+    }
+
+    case "navigation-bar": {
+      const entries = (p.items || "").split(",").map(s => s.trim()).filter(Boolean);
+      const listHtml = entries.map((e, i) => {
+        const [label, ic] = e.split(":");
+        return `<div class="m3-rail-item ${i === Number(p.activeIndex) ? "active" : ""}" style="width:auto;min-width:64px">
+          <div class="m3-rail-pill">${iconSvg(ic || "home", 20)}</div>
+          <div class="m3-rail-label">${esc(label)}</div>
+        </div>`;
+      }).join("");
+      return `<div class="m3-nav-bar" style="border-radius:${r}px">${listHtml}</div>`;
+    }
+
+    case "top-app-bar":
+      return `<div class="m3-top-bar ${p.variant === "elevated" ? "elevated" : ""}" style="border-radius:${r}px">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <span style="color:var(--m3-on-surface-variant)">${iconSvg(p.icon || "menu", 22)}</span>
+          <span style="font-size:20px;font-weight:600;color:var(--m3-on-surface)">${esc(p.title)}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;color:var(--m3-on-surface-variant)">
+          ${iconSvg(p.trailingIcon || "notifications", 22)}
+          ${iconSvg("moreVert", 22)}
+        </div>
+      </div>`;
+
+    case "tabs": {
+      const entries = (p.items || "").split(",").map(s => s.trim()).filter(Boolean);
+      return `<div class="m3-tabs" style="border-radius:${r}px">${entries.map((t, i) =>
+        `<div class="m3-tab ${i === Number(p.activeIndex) ? "active" : ""}">${esc(t)}</div>`
+      ).join("")}</div>`;
+    }
+
+    case "extended-fab":
+      return `<div class="m3-fab ${p.variant === "primary" ? "primary-solid" : ""}" style="border-radius:${r}px">
+        ${iconSvg(p.icon || "play", 22)}<span>${esc(p.label)}</span>
+      </div>`;
+
+    case "fab":
+      return `<div class="m3-fab ${p.variant === "primary" ? "primary-solid" : ""}" style="border-radius:${r}px;padding:0;">
+        ${iconSvg(p.icon || "play", 24)}
+      </div>`;
+
+    case "filled-button":
+    case "tonal-button":
+    case "elevated-button":
+    case "outlined-button":
+    case "text-button": {
+      const kind = item.type.replace("-button", "");
+      return `<div class="m3-btn ${kind}" style="border-radius:${r}px">
+        ${p.showIcon && p.icon ? iconSvg(p.icon, 18) : ""}<span>${esc(p.label)}</span>
+      </div>`;
+    }
+
+    case "icon-button":
+      return `<div class="m3-icon-btn ${p.variant || "tonal"}" style="border-radius:${r}px">
+        ${iconSvg(p.icon || "star", 20)}
+      </div>`;
+
+    case "segmented-button": {
+      const entries = (p.items || "").split(",").map(s => s.trim()).filter(Boolean);
+      return `<div class="m3-segmented" style="border-radius:${r}px">${entries.map((s, i) =>
+        `<div class="m3-seg-item ${i === Number(p.activeIndex) ? "active" : ""}">
+          ${i === Number(p.activeIndex) ? iconSvg("check", 16) : ""}<span>${esc(s)}</span>
+        </div>`
+      ).join("")}</div>`;
+    }
+
+    case "elevated-card":
+    case "filled-card":
+    case "outlined-card": {
+      const kind = item.type.replace("-card", "");
+      const col = resolveCardColors(p.colorRole);
+      const customStyle = p.colorRole && p.colorRole !== "default"
+        ? `background:${col.bg};color:${col.fg};` : "";
+      const subStyle = p.colorRole && p.colorRole.includes("container")
+        ? `color:${col.fg};opacity:0.8;` : "";
+      return `<div class="m3-card ${kind}" style="border-radius:${r}px;${customStyle}">
+        ${p.title ? `<div class="m3-card-title" style="${p.colorRole?.includes("container") ? `color:${col.fg}` : ""}">${esc(p.title)}</div>` : ""}
+        ${p.subtitle ? `<div class="m3-card-sub" style="${subStyle}">${esc(p.subtitle)}</div>` : ""}
+      </div>`;
+    }
+
+    case "collapsible-card":
+      return `<div class="m3-collapsible" style="border-radius:${r}px">
+        <div class="m3-collapsible-head">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:34px;height:34px;border-radius:10px;background:var(--m3-primary-container);color:var(--m3-on-primary-container);display:grid;place-items:center;">
+              ${iconSvg(p.icon || "tune", 18)}
+            </div>
+            <div>
+              <div style="font-size:15px;font-weight:600;color:var(--m3-on-surface)">${esc(p.title)}</div>
+              <div style="font-size:12px;color:var(--m3-on-surface-variant)">${esc(p.subtitle)}</div>
+            </div>
+          </div>
+          <span style="color:var(--m3-on-surface-variant)">${iconSvg("chevronDown", 22)}</span>
+        </div>
+        <div class="m3-collapsible-body">展开内容区域：可在右侧备注或叠加任意子控件（滑块、开关、输入框等）。</div>
+      </div>`;
+
+    case "dialog":
+      return `<div class="m3-dialog" style="border-radius:${r}px">
+        <div>
+          <div style="font-size:20px;font-weight:600;color:var(--m3-on-surface);margin-bottom:10px;">${esc(p.title)}</div>
+          <div style="font-size:13.5px;color:var(--m3-on-surface-variant);line-height:1.55;">${esc(p.subtitle)}</div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:16px;font-size:13.5px;font-weight:600;color:var(--m3-primary);">
+          <span>取消</span><span>${esc(p.label || "确认")}</span>
+        </div>
+      </div>`;
+
+    case "divider":
+      return p.variant === "vertical"
+        ? `<div style="width:1px;height:100%;margin:0 auto;background:var(--m3-outline-variant)"></div>`
+        : `<div style="width:100%;height:1px;margin-top:5px;background:var(--m3-outline-variant)"></div>`;
+
+    case "switch":
+      return `<div class="m3-control-row">
+        <span style="font-size:14px;color:var(--m3-on-surface);font-weight:500">${esc(p.label)}</span>
+        <div class="m3-switch-track ${p.checked ? "" : "off"}">
+          <div class="m3-switch-thumb">${p.checked ? iconSvg("check", 14) : ""}</div>
+        </div>
+      </div>`;
+
+    case "checkbox":
+      return `<div class="m3-control-row" style="justify-content:flex-start;">
+        <div style="width:20px;height:20px;border-radius:4px;display:grid;place-items:center;${p.checked ? "background:var(--m3-primary);color:var(--m3-on-primary)" : "border:2px solid var(--m3-outline)"}">
+          ${p.checked ? iconSvg("check", 15) : ""}
+        </div>
+        <span style="font-size:14px;color:var(--m3-on-surface)">${esc(p.label)}</span>
+      </div>`;
+
+    case "radio": {
+      const entries = (p.items || "").split(",").map(s => s.trim()).filter(Boolean);
+      return `<div style="display:flex;flex-direction:column;justify-content:center;gap:10px;height:100%;padding:4px 8px;">${entries.map((s, i) => {
+        const active = i === Number(p.activeIndex);
+        return `<div style="display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--m3-on-surface)">
+          <div style="width:20px;height:20px;border-radius:50%;border:2px solid ${active ? "var(--m3-primary)" : "var(--m3-outline)"};display:grid;place-items:center;">
+            ${active ? `<div style="width:10px;height:10px;border-radius:50%;background:var(--m3-primary)"></div>` : ""}
+          </div><span>${esc(s)}</span>
+        </div>`;
+      }).join("")}</div>`;
+    }
+
+    case "slider": {
+      const val = Math.max(5, Math.min(95, Number(p.value ?? 60)));
+      return `<div class="m3-slider-wrap">
+        <div style="display:flex;justify-content:space-between;font-size:12.5px;">
+          <span style="color:var(--m3-on-surface);font-weight:500">${esc(p.label)}</span>
+          <span style="color:var(--m3-primary);font-weight:600">${esc(p.valueText || val + "%")}</span>
+        </div>
+        <div class="m3-slider-track">
+          <div class="m3-slider-fill" style="width:${val}%"></div>
+          <div class="m3-slider-handle"></div>
+        </div>
+      </div>`;
+    }
+
+    case "chips": {
+      const entries = (p.items || "").split(",").map(s => s.trim()).filter(Boolean);
+      return `<div class="m3-chips-wrap">${entries.map((s, i) =>
+        `<div class="m3-chip ${i === Number(p.activeIndex) ? "selected" : ""}" style="border-radius:${r}px">
+          ${i === Number(p.activeIndex) ? iconSvg("check", 15) : ""}<span>${esc(s)}</span>
+        </div>`
+      ).join("")}</div>`;
+    }
+
+    case "search-bar":
+      return `<div class="m3-searchbar" style="border-radius:${r}px">
+        ${iconSvg(p.icon || "search", 20)}
+        <span style="flex:1">${esc(p.label)}</span>
+        <div class="m3-avatar" style="width:30px;height:30px;font-size:12px;">${iconSvg(p.trailingIcon || "person", 16)}</div>
+      </div>`;
+
+    case "outlined-textfield":
+      return `<div class="m3-field-outlined" style="border-radius:${r}px">
+        <div class="m3-field-label">${esc(p.title)}</div>
+        <div class="m3-field-val">${esc(p.label)}</div>
+      </div>`;
+
+    case "filled-textfield":
+      return `<div class="m3-field-filled" style="border-radius:${r}px ${r}px 0 0">
+        <div class="m3-field-label">${esc(p.title)}</div>
+        <div class="m3-field-val">${esc(p.label)}</div>
+      </div>`;
+
+    case "typography": {
+      const styles = {
+        display: "font-size:32px;font-weight:700;letter-spacing:-0.4px;",
+        headline: "font-size:24px;font-weight:700;",
+        title: "font-size:18px;font-weight:600;",
+        body: "font-size:14px;font-weight:400;color:var(--m3-on-surface-variant);",
+        label: "font-size:12px;font-weight:600;color:var(--m3-primary);"
+      };
+      return `<div style="width:100%;height:100%;display:flex;align-items:center;${styles[p.variant] || styles.headline}">${esc(p.label)}</div>`;
+    }
+
+    case "list-item":
+      return `<div class="m3-list-item" style="border-radius:${r}px">
+        <div class="m3-avatar" style="border-radius:12px;">${esc(p.label || "MC")}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:14.5px;font-weight:600;color:var(--m3-on-surface);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.title)}</div>
+          <div style="font-size:12px;color:var(--m3-on-surface-variant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.subtitle)}</div>
+        </div>
+        <span style="color:var(--m3-on-surface-variant)">${iconSvg(p.icon || "star", 20)}</span>
+        <span style="color:var(--m3-on-surface-variant)">${iconSvg("folder", 20)}</span>
+      </div>`;
+
+    case "linear-progress": {
+      const val = Math.max(0, Math.min(100, Number(p.value ?? 65)));
+      return `<div class="m3-linear-prog">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--m3-on-surface-variant)">
+          <span>${esc(p.label)}</span><span>${val}%</span>
+        </div>
+        <div class="m3-prog-track"><div class="m3-prog-bar" style="width:${val}%"></div></div>
+      </div>`;
+    }
+
+    case "circular-progress": {
+      const val = Math.max(5, Math.min(100, Number(p.value ?? 70)));
+      const dash = (val / 100) * 100.5;
+      return `<div style="width:100%;height:100%;display:grid;place-items:center;">
+        <svg viewBox="0 0 40 40" style="width:100%;height:100%;max-width:48px;max-height:48px;transform:rotate(-90deg)">
+          <circle cx="20" cy="20" r="16" fill="none" stroke="var(--m3-secondary-container)" stroke-width="4"/>
+          <circle cx="20" cy="20" r="16" fill="none" stroke="var(--m3-primary)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${dash} 105"/>
+        </svg>
+      </div>`;
+    }
+
+    case "snackbar":
+      return `<div class="m3-snackbar" style="border-radius:${r}px">
+        <span>${esc(p.title)}</span>
+        <span style="color:var(--m3-primary-container);font-weight:600">${esc(p.label || "确定")}</span>
+      </div>`;
+
+    case "account-pill":
+      return `<div style="width:100%;height:100%;background:var(--m3-surface-container-high);border-radius:${r}px;padding:0 14px 0 8px;display:flex;align-items:center;gap:10px;">
+        <div class="m3-avatar" style="background:var(--m3-primary);color:var(--m3-on-primary)">${esc(p.label || "S")}</div>
+        <div style="min-width:0;">
+          <div style="font-size:13.5px;font-weight:600;color:var(--m3-on-surface)">${esc(p.title)}</div>
+          <div style="font-size:11.5px;color:var(--m3-on-surface-variant)">${esc(p.subtitle)}</div>
+        </div>
+      </div>`;
+
+    default:
+      return `<div class="m3-card filled" style="border-radius:12px">${esc(item.type)}</div>`;
+  }
+}
+
+// ==================== 6. Palette Rendering & Drag-Drop ====================
+function renderPalette(filter = "") {
+  const host = document.getElementById("paletteList");
+  const q = filter.trim().toLowerCase();
+  const grouped = new Map();
+  for (const c of CATALOG) {
+    if (q && !(c.name.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q) || c.category.toLowerCase().includes(q))) continue;
+    if (!grouped.has(c.category)) grouped.set(c.category, []);
+    grouped.get(c.category).push(c);
+  }
+  host.innerHTML = "";
+  for (const [cat, list] of grouped) {
+    const title = document.createElement("div");
+    title.className = "cat-title";
+    title.innerHTML = `<span>${cat}</span><span>${list.length}</span>`;
+    host.appendChild(title);
+
+    const grid = document.createElement("div");
+    grid.className = "palette-grid";
+    for (const c of list) {
+      const card = document.createElement("div");
+      card.className = "palette-item";
+      card.draggable = true;
+      card.innerHTML = `
+        <div class="pi-head">${iconSvg(c.icon, 15)}<span>${c.name}</span></div>
+        <div class="pi-sub">${c.desc}</div>
+      `;
+      card.addEventListener("dragstart", e => {
+        e.dataTransfer.setData("text/pclr-m3-type", c.type);
+      });
+      card.addEventListener("click", () => addItem(c.type));
+      grid.appendChild(card);
+    }
+    host.appendChild(grid);
+  }
+}
+
+function snap(v, bypass = false) {
+  return (state.snapGrid && !bypass) ? Math.round(v / 8) * 8 : Math.round(v);
+}
+
+function addItem(type, dropX = null, dropY = null) {
+  const def = CATALOG.find(c => c.type === type);
+  if (!def) return;
+  snapshot();
+  const offset = (state.items.length % 6) * 18;
+  const x = dropX !== null ? snap(dropX - def.w / 2) : snap(Math.max(16, (state.canvasW - def.w) / 2 + offset - 40));
+  const y = dropY !== null ? snap(dropY - def.h / 2) : snap(Math.max(16, (state.canvasH - def.h) / 2 + offset - 40));
+  const maxZ = state.items.reduce((m, it) => Math.max(m, it.zIndex), 0);
+  const item = {
+    id: "m3_" + (state.nextId++),
+    type: def.type,
+    name: def.name,
+    x: Math.max(0, Math.min(state.canvasW - 24, x)),
+    y: Math.max(0, Math.min(state.canvasH - 24, y)),
+    w: def.w,
+    h: def.h,
+    zIndex: maxZ + 1,
+    props: JSON.parse(JSON.stringify(def.defaults))
+  };
+  state.items.push(item);
+  state.selectedId = item.id;
+  saveLocal();
+  renderAll();
+}
+
+// ==================== 7. Canvas Rendering, Drag, Resize & Smart Guides ====================
+const canvasEl = document.getElementById("canvas");
+const guideV = document.getElementById("guideV");
+const guideH = document.getElementById("guideH");
+
+canvasEl.addEventListener("dragover", e => e.preventDefault());
+canvasEl.addEventListener("drop", e => {
+  e.preventDefault();
+  const type = e.dataTransfer.getData("text/pclr-m3-type");
+  if (!type) return;
+  const rect = canvasEl.getBoundingClientRect();
+  addItem(type, e.clientX - rect.left, e.clientY - rect.top);
+});
+canvasEl.addEventListener("pointerdown", e => {
+  if (e.target === canvasEl || e.target.id === "emptyHint") {
+    state.selectedId = null;
+    renderAll();
+  }
+});
+
+function hideGuides() {
+  guideV.style.display = "none";
+  guideH.style.display = "none";
+}
+
+function renderCanvas() {
+  canvasEl.style.width = state.canvasW + "px";
+  canvasEl.style.height = state.canvasH + "px";
+  canvasEl.classList.toggle("show-grid", state.snapGrid && !state.previewMode);
+  document.getElementById("emptyHint").style.display = state.items.length === 0 ? "flex" : "none";
+
+  // Remove old nodes
+  canvasEl.querySelectorAll(".node").forEach(n => n.remove());
+
+  for (const item of state.items) {
+    const node = document.createElement("div");
+    node.className = "node" + (item.id === state.selectedId ? " selected" : "");
+    node.dataset.id = item.id;
+    node.style.left = item.x + "px";
+    node.style.top = item.y + "px";
+    node.style.width = item.w + "px";
+    node.style.height = item.h + "px";
+    node.style.zIndex = item.zIndex;
+
+    node.innerHTML = `
+      <div class="node-content">${renderComponentInner(item)}</div>
+      <div class="node-toolbar">
+        <button data-act="up" title="上移一层">↑</button>
+        <button data-act="down" title="下移一层">↓</button>
+        <button data-act="dup" title="复制 Ctrl+D">复制</button>
+        <button data-act="del" class="del" title="删除 Del">删除</button>
+      </div>
+      <div class="handle nw" data-dir="nw"></div>
+      <div class="handle n"  data-dir="n"></div>
+      <div class="handle ne" data-dir="ne"></div>
+      <div class="handle e"  data-dir="e"></div>
+      <div class="handle se" data-dir="se"></div>
+      <div class="handle s"  data-dir="s"></div>
+      <div class="handle sw" data-dir="sw"></div>
+      <div class="handle w"  data-dir="w"></div>
+    `;
+
+    // Mini toolbar actions
+    node.querySelector(".node-toolbar").addEventListener("pointerdown", e => e.stopPropagation());
+    node.querySelector(".node-toolbar").addEventListener("click", e => {
+      e.stopPropagation();
+      const act = e.target.dataset.act;
+      if (!act) return;
+      if (act === "del") deleteSelected();
+      else if (act === "dup") duplicateSelected();
+      else if (act === "up") shiftZ(item.id, 1);
+      else if (act === "down") shiftZ(item.id, -1);
+    });
+
+    // Move interaction
+    node.addEventListener("pointerdown", e => {
+      if (state.previewMode) {
+        // In preview mode, allow interactive toggle on switches/checkboxes/tabs/rail!
+        if (item.type === "switch" || item.type === "checkbox") {
+          item.props.checked = !item.props.checked;
+          renderCanvas();
+        }
+        return;
+      }
+      if (e.target.classList.contains("handle")) return;
+      e.stopPropagation();
+      state.selectedId = item.id;
+      renderInspector();
+      canvasEl.querySelectorAll(".node").forEach(n => n.classList.toggle("selected", n.dataset.id === item.id));
+
+      const startX = e.clientX, startY = e.clientY;
+      const origX = item.x, origY = item.y;
+      let moved = false;
+      node.setPointerCapture(e.pointerId);
+
+      const onMove = ev => {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        if (!moved && (Math.abs(dx) > 2 || Math.abs(dy) > 2)) {
+          snapshot();
+          moved = true;
+        }
+        if (!moved) return;
+
+        let nx = snap(origX + dx, ev.altKey);
+        let ny = snap(origY + dy, ev.altKey);
+
+        // Smart alignment against canvas center & sibling items
+        hideGuides();
+        const tol = 5;
+        const cx = nx + item.w / 2, cy = ny + item.h / 2;
+        if (Math.abs(cx - state.canvasW / 2) <= tol) {
+          nx = Math.round(state.canvasW / 2 - item.w / 2);
+          guideV.style.left = (state.canvasW / 2) + "px";
+          guideV.style.display = "block";
+        }
+        if (Math.abs(cy - state.canvasH / 2) <= tol) {
+          ny = Math.round(state.canvasH / 2 - item.h / 2);
+          guideH.style.top = (state.canvasH / 2) + "px";
+          guideH.style.display = "block";
+        }
+        for (const other of state.items) {
+          if (other.id === item.id) continue;
+          if (Math.abs(nx - other.x) <= tol) { nx = other.x; guideV.style.left = other.x + "px"; guideV.style.display = "block"; }
+          else if (Math.abs((nx + item.w) - (other.x + other.w)) <= tol) { nx = other.x + other.w - item.w; guideV.style.left = (other.x + other.w) + "px"; guideV.style.display = "block"; }
+          if (Math.abs(ny - other.y) <= tol) { ny = other.y; guideH.style.top = other.y + "px"; guideH.style.display = "block"; }
+          else if (Math.abs((ny + item.h) - (other.y + other.h)) <= tol) { ny = other.y + other.h - item.h; guideH.style.top = (other.y + other.h) + "px"; guideH.style.display = "block"; }
+        }
+
+        item.x = Math.max(-item.w + 24, Math.min(state.canvasW - 24, nx));
+        item.y = Math.max(-item.h + 24, Math.min(state.canvasH - 24, ny));
+        node.style.left = item.x + "px";
+        node.style.top = item.y + "px";
+        syncQuickGeomInputs(item);
+      };
+      const onUp = () => {
+        hideGuides();
+        node.removeEventListener("pointermove", onMove);
+        node.removeEventListener("pointerup", onUp);
+        if (moved) saveLocal();
+      };
+      node.addEventListener("pointermove", onMove);
+      node.addEventListener("pointerup", onUp);
+    });
+
+    // 8-handle Resize interaction
+    node.querySelectorAll(".handle").forEach(hEl => {
+      hEl.addEventListener("pointerdown", e => {
+        e.stopPropagation();
+        const dir = hEl.dataset.dir;
+        const startX = e.clientX, startY = e.clientY;
+        const ox = item.x, oy = item.y, ow = item.w, oh = item.h;
+        snapshot();
+        hEl.setPointerCapture(e.pointerId);
+
+        const onMove = ev => {
+          const dx = ev.clientX - startX;
+          const dy = ev.clientY - startY;
+          let nx = ox, ny = oy, nw = ow, nh = oh;
+          if (dir.includes("e")) nw = Math.max(24, snap(ow + dx, ev.altKey));
+          if (dir.includes("s")) nh = Math.max(12, snap(oh + dy, ev.altKey));
+          if (dir.includes("w")) {
+            const targetX = snap(ox + dx, ev.altKey);
+            nw = Math.max(24, ox + ow - targetX);
+            nx = ox + ow - nw;
+          }
+          if (dir.includes("n")) {
+            const targetY = snap(oy + dy, ev.altKey);
+            nh = Math.max(12, oy + oh - targetY);
+            ny = oy + oh - nh;
+          }
+          item.x = nx; item.y = ny; item.w = nw; item.h = nh;
+          node.style.left = nx + "px"; node.style.top = ny + "px";
+          node.style.width = nw + "px"; node.style.height = nh + "px";
+          syncQuickGeomInputs(item);
+        };
+        const onUp = () => {
+          hEl.removeEventListener("pointermove", onMove);
+          hEl.removeEventListener("pointerup", onUp);
+          saveLocal();
+        };
+        hEl.addEventListener("pointermove", onMove);
+        hEl.addEventListener("pointerup", onUp);
+      });
+    });
+
+    canvasEl.appendChild(node);
+  }
+}
+
+function syncQuickGeomInputs(item) {
+  const gx = document.getElementById("prop_x");
+  if (!gx) return;
+  gx.value = item.x;
+  document.getElementById("prop_y").value = item.y;
+  document.getElementById("prop_w").value = item.w;
+  document.getElementById("prop_h").value = item.h;
+}
+
+// ==================== 8. Right Inspector Rendering ====================
+function renderInspector() {
+  const host = document.getElementById("inspector");
+  const item = state.items.find(i => i.id === state.selectedId);
+
+  let html = "";
+  if (!item) {
+    html += `<div class="prop-section">
+      <div class="prop-section-title">画布概览</div>
+      <div style="color:var(--studio-muted);line-height:1.6;">
+        当前画布为 <strong>${state.canvasW} × ${state.canvasH}</strong>，共放置 <strong>${state.items.length}</strong> 个 Material 3 组件。<br><br>
+        • 左侧拖放或点击添加组件<br>
+        • 拖动组件边缘 8 个圆点自由缩放<br>
+        • 按住 <kbd>Alt</kbd> 可临时关闭网格吸附<br>
+        • 方向键微调 1px（<kbd>Shift</kbd> 8px）
+      </div>
+    </div>`;
+  } else {
+    const p = item.props;
+    html += `<div class="prop-section">
+      <div class="prop-section-title">组件几何与层级 · ${esc(item.name)}</div>
+      <div class="prop-grid-2">
+        <div class="prop-field"><label>X 坐标</label><input type="number" id="prop_x" value="${item.x}"/></div>
+        <div class="prop-field"><label>Y 坐标</label><input type="number" id="prop_y" value="${item.y}"/></div>
+        <div class="prop-field"><label>宽度 W</label><input type="number" id="prop_w" value="${item.w}"/></div>
+        <div class="prop-field"><label>高度 H</label><input type="number" id="prop_h" value="${item.h}"/></div>
+      </div>
+      <div class="prop-grid-2">
+        <div class="prop-field"><label>圆角 Radius</label><input type="number" id="prop_radius" min="0" max="60" value="${p.radius ?? 16}"/></div>
+        <div class="prop-field"><label>图层 Z-Index</label><input type="number" id="prop_z" value="${item.zIndex}"/></div>
+      </div>
+    </div>`;
+
+    html += `<div class="prop-section"><div class="prop-section-title">内容与样式属性</div>`;
+    if ("title" in p) html += `<div class="prop-field"><label>主标题 / Title</label><input type="text" data-prop="title" value="${esc(p.title)}"/></div>`;
+    if ("subtitle" in p) html += `<div class="prop-field"><label>副标题 / 描述</label><textarea data-prop="subtitle">${esc(p.subtitle)}</textarea></div>`;
+    if ("label" in p) html += `<div class="prop-field"><label>文本 / 按钮标签</label><input type="text" data-prop="label" value="${esc(p.label)}"/></div>`;
+    if ("items" in p) html += `<div class="prop-field"><label>子项列表（逗号分隔，导航支持 名称:图标）</label><textarea data-prop="items">${esc(p.items)}</textarea></div>`;
+    if ("activeIndex" in p) html += `<div class="prop-field"><label>当前高亮项索引（从 0 开始）</label><input type="number" min="0" data-prop="activeIndex" value="${p.activeIndex}"/></div>`;
+    if ("value" in p) html += `<div class="prop-field"><label>进度/滑块数值 (0-100)</label><input type="range" min="0" max="100" data-prop="value" value="${p.value}"/></div>`;
+    if ("valueText" in p) html += `<div class="prop-field"><label>数值展示文案</label><input type="text" data-prop="valueText" value="${esc(p.valueText)}"/></div>`;
+    if ("checked" in p) html += `<div class="prop-field"><label>选中状态</label><select data-prop="checked"><option value="true" ${p.checked ? "selected" : ""}>开启 (True)</option><option value="false" ${!p.checked ? "selected" : ""}>关闭 (False)</option></select></div>`;
+    if ("colorRole" in p) {
+      const roles = [
+        ["surface-low", "Surface Low（默认白/灰）"],
+        ["primary-container", "Primary Container（主色调）"],
+        ["secondary-container", "Secondary Container（次色调）"],
+        ["tertiary-container", "Tertiary Container（第三色调）"],
+        ["surface-high", "Surface High（深一阶容器）"],
+        ["surface", "Surface（底色）"]
+      ];
+      html += `<div class="prop-field"><label>M3 色彩角色</label><select data-prop="colorRole">${roles.map(([v, l]) =>
+        `<option value="${v}" ${p.colorRole === v ? "selected" : ""}>${l}</option>`
+      ).join("")}</select></div>`;
+    }
+    if ("variant" in p) {
+      let opts = [];
+      if (item.type === "extended-fab" || item.type === "fab") opts = [["container", "Primary Container"], ["primary", "Primary Solid"]];
+      else if (item.type === "icon-button") opts = [["tonal", "Tonal 色调"], ["filled", "Filled 填充"], ["outlined", "Outlined 描边"], ["standard", "Standard 无底"]];
+      else if (item.type === "typography") opts = [["display", "Display 32px"], ["headline", "Headline 24px"], ["title", "Title 18px"], ["body", "Body 14px"], ["label", "Label 12px"]];
+      else if (item.type === "top-app-bar") opts = [["flat", "Flat 透明底"], ["elevated", "Surface Container"]];
+      else if (item.type === "divider") opts = [["horizontal", "水平分割线"], ["vertical", "垂直分割线"]];
+      if (opts.length) {
+        html += `<div class="prop-field"><label>组件变体</label><select data-prop="variant">${opts.map(([v, l]) =>
+          `<option value="${v}" ${p.variant === v ? "selected" : ""}>${l}</option>`
+        ).join("")}</select></div>`;
+      }
+    }
+    if ("icon" in p) {
+      html += `<div class="prop-field"><label>Material 图标</label><div class="icon-picker-grid">${
+        Object.keys(ICONS).map(ic =>
+          `<button class="icon-pick-btn ${p.icon === ic ? "active" : ""}" data-pick-icon="${ic}" title="${ic}">${iconSvg(ic, 16)}</button>`
+        ).join("")
+      }</div></div>`;
+    }
+    html += `<div class="prop-field"><label>给开发者的功能备注（导出 JSON 会保留）</label><textarea data-prop="note" placeholder="例如：这里点击后弹出账号切换菜单 / 绑定我的世界版本列表">${esc(p.note || "")}</textarea></div>`;
+    html += `</div>`;
+  }
+
+  // Layer panel
+  const sortedLayers = [...state.items].sort((a, b) => b.zIndex - a.zIndex);
+  html += `<div class="prop-section">
+    <div class="prop-section-title">图层列表（${sortedLayers.length}）</div>
+    <div class="layer-list">${
+      sortedLayers.length === 0
+        ? `<div style="color:var(--studio-muted);font-size:12px;">暂无图层</div>`
+        : sortedLayers.map(it => `
+          <div class="layer-row ${it.id === state.selectedId ? "active" : ""}" data-select-layer="${it.id}">
+            <span>${esc(it.props.title || it.props.label || it.name)}</span>
+            <span class="dim">${esc(it.name)} · z${it.zIndex}</span>
+          </div>`).join("")
+    }</div>
+  </div>`;
+
+  host.innerHTML = html;
+
+  // Bind inspector listeners
+  if (item) {
+    ["x", "y", "w", "h"].forEach(k => {
+      document.getElementById("prop_" + k)?.addEventListener("input", e => {
+        const v = parseInt(e.target.value, 10);
+        if (!Number.isNaN(v)) { item[k] = v; saveLocal(); renderCanvas(); }
+      });
+    });
+    document.getElementById("prop_z")?.addEventListener("input", e => {
+      const v = parseInt(e.target.value, 10);
+      if (!Number.isNaN(v)) { item.zIndex = v; saveLocal(); renderCanvas(); }
+    });
+    document.getElementById("prop_radius")?.addEventListener("input", e => {
+      const v = parseInt(e.target.value, 10);
+      if (!Number.isNaN(v)) { item.props.radius = v; saveLocal(); renderCanvas(); }
+    });
+    host.querySelectorAll("[data-prop]").forEach(el => {
+      const evName = el.tagName === "SELECT" ? "change" : "input";
+      el.addEventListener(evName, () => {
+        const key = el.dataset.prop;
+        let val = el.value;
+        if (key === "checked") val = (val === "true");
+        else if (key === "activeIndex" || key === "value") val = Number(val);
+        item.props[key] = val;
+        saveLocal();
+        renderCanvas();
+      });
+    });
+    host.querySelectorAll("[data-pick-icon]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        snapshot();
+        item.props.icon = btn.dataset.pickIcon;
+        saveLocal();
+        renderAll();
+      });
+    });
+  }
+  host.querySelectorAll("[data-select-layer]").forEach(row => {
+    row.addEventListener("click", () => {
+      state.selectedId = row.dataset.selectLayer;
+      renderAll();
+    });
+  });
+}
+
+function renderAll() {
+  applyMaterialYouTheme(state.seedColor, state.dark);
+  document.getElementById("btnThemeMode").textContent = state.dark ? "☾ 深色模式" : "☀ 明亮模式";
+  document.getElementById("seedColorInput").value = state.seedColor;
+  document.getElementById("canvasSizeSelect").value = `${state.canvasW}x${state.canvasH}`;
+  document.getElementById("btnGridSnap").classList.toggle("active", state.snapGrid);
+  document.getElementById("btnPreview").classList.toggle("active", state.previewMode);
+  document.getElementById("app").classList.toggle("preview-mode", state.previewMode);
+  renderCanvas();
+  renderInspector();
+}
+
+// ==================== 9. Actions & Shortcuts ====================
+function deleteSelected() {
+  if (!state.selectedId) return;
+  snapshot();
+  state.items = state.items.filter(i => i.id !== state.selectedId);
+  state.selectedId = null;
+  saveLocal();
+  renderAll();
+}
+
+function duplicateSelected() {
+  const src = state.items.find(i => i.id === state.selectedId);
+  if (!src) return;
+  snapshot();
+  const copy = JSON.parse(JSON.stringify(src));
+  copy.id = "m3_" + (state.nextId++);
+  copy.x = Math.min(state.canvasW - 24, copy.x + 24);
+  copy.y = Math.min(state.canvasH - 24, copy.y + 24);
+  copy.zIndex = state.items.reduce((m, it) => Math.max(m, it.zIndex), 0) + 1;
+  state.items.push(copy);
+  state.selectedId = copy.id;
+  saveLocal();
+  renderAll();
+}
+
+function shiftZ(id, delta) {
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+  snapshot();
+  item.zIndex = Math.max(0, item.zIndex + delta);
+  saveLocal();
+  renderAll();
+}
+
+function undo() {
+  if (!undoStack.length) return showToast("没有可撤销的操作");
+  redoStack.push(JSON.stringify({ items: state.items, nextId: state.nextId }));
+  const prev = JSON.parse(undoStack.pop());
+  state.items = prev.items; state.nextId = prev.nextId;
+  state.selectedId = null;
+  saveLocal(); renderAll();
+}
+
+function redo() {
+  if (!redoStack.length) return showToast("没有可重做的操作");
+  undoStack.push(JSON.stringify({ items: state.items, nextId: state.nextId }));
+  const next = JSON.parse(redoStack.pop());
+  state.items = next.items; state.nextId = next.nextId;
+  state.selectedId = null;
+  saveLocal(); renderAll();
+}
+
+// Top bar bindings
+document.getElementById("paletteSearch").addEventListener("input", e => renderPalette(e.target.value));
+document.getElementById("canvasSizeSelect").addEventListener("change", e => {
+  const [w, h] = e.target.value.split("x").map(Number);
+  state.canvasW = w; state.canvasH = h; saveLocal(); renderAll();
+});
+document.getElementById("seedColorInput").addEventListener("input", e => {
+  state.seedColor = e.target.value; saveLocal(); applyMaterialYouTheme(state.seedColor, state.dark);
+});
+document.querySelectorAll(".seed-preset").forEach(dot => {
+  dot.addEventListener("click", () => {
+    state.seedColor = dot.dataset.seed;
+    saveLocal(); renderAll();
+  });
+});
+document.getElementById("btnThemeMode").addEventListener("click", () => {
+  state.dark = !state.dark; saveLocal(); renderAll();
+});
+document.getElementById("btnGridSnap").addEventListener("click", () => {
+  state.snapGrid = !state.snapGrid; renderAll();
+});
+document.getElementById("btnPreview").addEventListener("click", () => {
+  state.previewMode = !state.previewMode; renderAll();
+  showToast(state.previewMode ? "已进入纯净预览模式（按 Esc 退出）" : "已返回编辑模式");
+});
+document.getElementById("btnUndo").addEventListener("click", undo);
+document.getElementById("btnRedo").addEventListener("click", redo);
+document.getElementById("btnClear").addEventListener("click", () => {
+  if (state.items.length === 0) return;
+  snapshot();
+  state.items = []; state.selectedId = null;
+  saveLocal(); renderAll();
+  showToast("已清空为白纸");
+});
+
+// Export / Import Modal
+const modal = document.getElementById("jsonModal");
+const modalText = document.getElementById("modalTextarea");
+const modalActions = document.getElementById("modalActions");
+document.getElementById("btnCloseModal").addEventListener("click", () => modal.classList.remove("open"));
+
+document.getElementById("btnExport").addEventListener("click", () => {
+  const payload = {
+    schema: "pclr-m3-layout/v1",
+    canvas: { width: state.canvasW, height: state.canvasH, dark: state.dark, seedColor: state.seedColor },
+    items: [...state.items].sort((a, b) => a.zIndex - b.zIndex)
+  };
+  const jsonStr = JSON.stringify(payload, null, 2);
+  document.getElementById("modalTitle").textContent = "导出 PCLR Material 3 布局 JSON";
+  document.getElementById("modalDesc").textContent = "下载 JSON 文件（放到 d:\\PCL_Rust\\ 后告诉我文件名）或直接复制粘贴发给我，我会按你的布局、比例与 Material You 配色 1:1 还原到 PCLR。";
+  modalText.value = jsonStr;
+  modalText.readOnly = true;
+  modalActions.innerHTML = `
+    <button class="tb-btn" id="btnCopyJson">复制 JSON</button>
+    <button class="tb-btn primary" id="btnDownloadJson">下载 pclr-layout.json</button>
+  `;
+  document.getElementById("btnCopyJson").onclick = async () => {
+    try { await navigator.clipboard.writeText(jsonStr); showToast("已复制到剪贴板！"); }
+    catch { modalText.select(); document.execCommand("copy"); showToast("已复制！"); }
+  };
+  document.getElementById("btnDownloadJson").onclick = () => {
+    const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "pclr-layout.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast("已下载 pclr-layout.json");
+  };
+  modal.classList.add("open");
+});
+
+document.getElementById("btnImport").addEventListener("click", () => {
+  document.getElementById("modalTitle").textContent = "导入布局 JSON 继续编辑";
+  document.getElementById("modalDesc").textContent = "粘贴之前导出的 pclr-layout.json 内容后点击「应用导入」。";
+  modalText.value = "";
+  modalText.readOnly = false;
+  modalActions.innerHTML = `<button class="tb-btn primary" id="btnConfirmImport">应用导入</button>`;
+  document.getElementById("btnConfirmImport").onclick = () => {
+    try {
+      const data = JSON.parse(modalText.value);
+      if (!Array.isArray(data.items)) throw new Error("格式缺少 items 数组");
+      snapshot();
+      if (data.canvas) {
+        state.canvasW = data.canvas.width || 1080;
+        state.canvasH = data.canvas.height || 680;
+        state.dark = !!data.canvas.dark;
+        state.seedColor = data.canvas.seedColor || "#3B5BA9";
+      }
+      state.items = data.items;
+      state.nextId = data.items.length + 10;
+      state.selectedId = null;
+      saveLocal(); renderAll();
+      modal.classList.remove("open");
+      showToast("布局导入成功！");
+    } catch (err) {
+      showToast("JSON 解析失败：" + err.message);
+    }
+  };
+  modal.classList.add("open");
+});
+
+// Keyboard Shortcuts
+window.addEventListener("keydown", e => {
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+  if (e.key === "Escape" && state.previewMode) {
+    state.previewMode = false; renderAll(); return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+    e.preventDefault(); e.shiftKey ? redo() : undo(); return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+    e.preventDefault(); redo(); return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") {
+    e.preventDefault(); duplicateSelected(); return;
+  }
+  if (e.key === "Delete" || e.key === "Backspace") {
+    e.preventDefault(); deleteSelected(); return;
+  }
+  const item = state.items.find(i => i.id === state.selectedId);
+  if (item && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+    e.preventDefault();
+    const step = e.shiftKey ? 8 : 1;
+    if (e.key === "ArrowUp") item.y -= step;
+    if (e.key === "ArrowDown") item.y += step;
+    if (e.key === "ArrowLeft") item.x -= step;
+    if (e.key === "ArrowRight") item.x += step;
+    saveLocal(); renderAll();
+  }
+});
+
+// Init
+loadLocal();
+renderPalette();
+renderAll();
+</script>
+</body>
+</html>

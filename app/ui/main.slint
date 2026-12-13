@@ -1,0 +1,1900 @@
+import { AboutSlint, LineEdit, Palette, ScrollView } from "std-widgets.slint";
+import { M3 } from "material/tokens.slint";
+export { M3 }
+import {
+    M3AccountPill,
+    M3Chip,
+    M3CollapsibleCard,
+    M3FilledButton,
+    M3IconButton,
+    M3LaunchCard,
+    M3LaunchFab,
+    M3MetricTile,
+    M3SeedSwatch,
+    M3SidebarItem,
+    M3TonalButton,
+} from "material/components.slint";
+
+export struct UiVersionItem {
+    name: string,
+    mc-version: string,
+    loader: string,
+    isolated: bool,
+    starred: bool,
+    pinned-hero: bool,
+    launch-count: int,
+    mods-summary: string,
+    custom-info: string,
+    has-pcl-ini: bool,
+    dir-path: string,
+}
+
+export struct UiAccountItem {
+    id: string,
+    username: string,
+    kind-label: string,
+    avatar-letter: string,
+    active: bool,
+}
+
+export struct HomeCardSlot {
+    title: string,
+    subtitle: string,
+    tag: string,
+    version-index: int,
+    empty: bool,
+}
+
+export struct UiRemoteVersion {
+    id: string,
+    kind-label: string,
+    is-release: bool,
+    release-date: string,
+}
+
+export struct UiResourceItem {
+    project-id: string,
+    title: string,
+    description: string,
+    downloads: string,
+    author: string,
+}
+
+export component MainWindow inherits Window {
+    title: "Welcome to PCLR";
+    preferred-width: 1080px;
+    preferred-height: 680px;
+    min-width: 1060px;
+    min-height: 640px;
+    default-font-family: "Microsoft YaHei UI";
+    // Unibody shell background: Top App Bar + Left Sidebar seamlessly share surface-container
+    background: M3.surface-container;
+
+    public function apply-theme(dark: bool, seed: int) {
+        M3.dark = dark;
+        M3.seed = seed;
+        Palette.color-scheme = dark ? ColorScheme.dark : ColorScheme.light;
+    }
+
+    in-out property <int> active-tab: 0;
+    in-out property <bool> sidebar-expanded: false;
+    in-out property <string> game-dir-path: "";
+    in-out property <string> ime-test-text: "";
+    in-out property <string> toast-message: "";
+
+    in property <string> portable-root-path: "";
+    in property <string> portable-data-path: "";
+    in property <string> portable-cache-path: "";
+    in property <string> portable-runtime-path: "";
+
+    in property <string> cold-start-text: "测量中";
+    in property <string> working-set-text: "-- MB";
+    in property <string> private-bytes-text: "-- MB";
+    in property <string> renderer-text: "winit-software";
+    in property <string> java-summary-text: "正在扫描 Java...";
+    in property <string> scan-summary-text: "正在扫描游戏目录...";
+    in property <bool> is-demo-data: false;
+
+    in-out property <int> selected-version-index: 0;
+    in property <string> selected-version-name: "未选择版本";
+    in property <string> selected-version-meta: "";
+    in property <[UiVersionItem]> versions: [];
+    in property <[string]> java-list: [];
+
+    // Phase 1A + 1C: PCL2-style 4-Tab Download Hub (Auto-Install + Modrinth Mods/Shaders/ResourcePacks)
+    in-out property <int> dl-subtab: 0; // 0: 自动安装, 1: 模组, 2: 光影, 3: 资源包
+    in-out property <string> dl-search-query: "";
+    in-out property <int> dl-filter-kind: 0; // 0: 正式版, 1: 快照版, 2: 远古版, 3: 全部
+    in-out property <bool> dl-use-bmcl: true;
+    in property <string> dl-manifest-status: "点击刷新或切入本页自动拉取 Minecraft 版本清单";
+    in property <string> dl-latest-release: "";
+    in property <[UiRemoteVersion]> dl-versions: [];
+    in-out property <string> dl-selected-id: "";
+    in-out property <string> dl-custom-name: "";
+    in-out property <int> dl-loader-kind: 0; // 0: 原版, 1: Fabric, 2: NeoForge, 3: Forge, 4: OptiFine
+    in property <string> dl-loader-status: "选择 MC 版本后自动探测可用加载器";
+    in property <[string]> dl-loader-versions: [];
+    in-out property <string> dl-selected-loader-ver: "";
+    in property <int> dl-fabric-count: 0;
+    in property <int> dl-neoforge-count: 0;
+    in property <int> dl-forge-count: 0;
+    in property <int> dl-optifine-count: 0;
+
+    in-out property <string> res-search-query: "";
+    in-out property <bool> res-match-instance: true;
+    in property <string> res-status-text: "输入关键词搜索 Modrinth 模组 / 光影 / 资源包（留空看热门）";
+    in property <[UiResourceItem]> res-items: [];
+
+    in property <bool> dl-installing: false;
+    in property <float> dl-progress: 0.0;
+    in property <string> dl-stage-text: "";
+    in property <string> dl-detail-text: "";
+
+    // Phase 1B: Account, Game Launch & Live Log state
+    in property <string> active-account-name: "Steve";
+    in property <string> active-account-status: "离线模式";
+    in property <string> active-account-avatar: "S";
+    in property <[UiAccountItem]> accounts: [];
+    in-out property <bool> account-modal-open: false;
+    in-out property <string> offline-name-input: "";
+    in property <string> ms-user-code: "";
+    in property <string> ms-device-code-hint: "";
+    in property <bool> ms-login-pending: false;
+
+    in property <bool> game-running: false;
+    in-out property <bool> log-modal-open: false;
+    in property <string> game-log-tail: "暂无游戏运行日志";
+    in-out property <int> max-memory-mb: 4096;
+
+    // 1 Hero + 6 Frequent Home Slots (exact match to pclr-layout_main.json)
+    in property <HomeCardSlot> hero-slot: {
+        title: "正在加载版本...",
+        subtitle: "读取便携目录 .minecraft",
+        tag: "主推版本",
+        version-index: 0,
+        empty: false,
+    };
+    in property <HomeCardSlot> freq-1: { title: "空闲槽位", subtitle: "安装更多版本后按频次展示", tag: "", version-index: -1, empty: true };
+    in property <HomeCardSlot> freq-2: { title: "空闲槽位", subtitle: "安装更多版本后按频次展示", tag: "", version-index: -1, empty: true };
+    in property <HomeCardSlot> freq-3: { title: "空闲槽位", subtitle: "安装更多版本后按频次展示", tag: "", version-index: -1, empty: true };
+    in property <HomeCardSlot> freq-4: { title: "空闲槽位", subtitle: "安装更多版本后按频次展示", tag: "", version-index: -1, empty: true };
+    in property <HomeCardSlot> freq-5: { title: "空闲槽位", subtitle: "安装更多版本后按频次展示", tag: "", version-index: -1, empty: true };
+    in property <HomeCardSlot> freq-6: { title: "空闲槽位", subtitle: "安装更多版本后按频次展示", tag: "", version-index: -1, empty: true };
+
+    callback refresh-metrics();
+    callback scan-game-dir(string);
+    callback reset-to-portable-dir();
+    callback toggle-star(int);
+    callback pin-hero-version(int);
+    callback select-version(int);
+    callback open-dir(string);
+    callback open-game-dir();
+    callback open-mods-dir();
+    callback open-shaders-dir();
+    callback launch-clicked();
+    callback account-clicked();
+    callback select-account(string);
+    callback add-offline-account(string);
+    callback start-ms-login();
+    callback copy-ms-code();
+    callback copy-game-log();
+    callback set-max-memory(int);
+    callback theme-updated(bool, int);
+    callback notifications-clicked();
+    callback dl-refresh-manifest();
+    callback dl-filter-changed(string, int);
+    callback dl-toggle-mirror();
+    callback dl-select-remote(string);
+    callback dl-select-loader-kind(int);
+    callback dl-select-loader-ver(string);
+    callback dl-start-install(string, string);
+    callback res-search(int, string, bool);
+    callback res-download(int, string, string);
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // ==================== Unibody Top App Bar (64px, surface-container) ====================
+        Rectangle {
+            height: 64px;
+            background: M3.surface-container;
+            animate background { duration: 180ms; }
+
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 12px;
+                alignment: space-between;
+
+                // Left: Hamburger toggle + Title
+                HorizontalLayout {
+                    spacing: 12px;
+                    alignment: start;
+
+                    M3IconButton {
+                        y: (parent.height - self.height) / 2;
+                        icon: @image-url("assets/icons/menu.svg");
+                        icon-color: M3.on-surface-variant;
+                        clicked => {
+                            root.sidebar-expanded = !root.sidebar-expanded;
+                        }
+                    }
+
+                    Text {
+                        text:
+                            root.active-tab == 0 ? "Welcome to PCLR" :
+                            root.active-tab == 1 ? "版本管理" :
+                            root.active-tab == 2 ? "资源下载" :
+                            root.active-tab == 3 ? "多人联机" :
+                            "设置与外观";
+                        color: M3.on-surface;
+                        font-size: 20px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                }
+
+                // Right: Transient feedback pill + Notifications + More (Quick Dark/Light)
+                HorizontalLayout {
+                    spacing: 4px;
+                    alignment: end;
+
+                    if root.toast-message != "" : Rectangle {
+                        height: 30px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 15px;
+                        background: M3.surface-container-high;
+
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+
+                            Text {
+                                text: root.toast-message;
+                                color: M3.on-surface-variant;
+                                font-size: 12px;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    M3IconButton {
+                        y: (parent.height - self.height) / 2;
+                        icon: @image-url("assets/icons/notifications.svg");
+                        icon-color: M3.on-surface-variant;
+                        clicked => { root.notifications-clicked(); }
+                    }
+
+                    M3IconButton {
+                        y: (parent.height - self.height) / 2;
+                        icon: @image-url("assets/icons/more_vert.svg");
+                        icon-color: M3.on-surface-variant;
+                        clicked => {
+                            M3.dark = !M3.dark;
+                            Palette.color-scheme = M3.dark ? ColorScheme.dark : ColorScheme.light;
+                            root.theme-updated(M3.dark, M3.seed);
+                            root.toast-message = M3.dark ? "已切换为深色模式" : "已切换为明亮模式";
+                        }
+                    }
+                }
+            }
+        }
+
+        // ==================== Body: Unibody Left Sidebar + Pure M3 Surface Canvas ====================
+        HorizontalLayout {
+            spacing: 0px;
+
+            // Left Adaptive Navigation Rail (84px) <-> Navigation Drawer (224px)
+            Rectangle {
+                width: root.sidebar-expanded ? 224px : 84px;
+                background: M3.surface-container;
+                clip: true;
+
+                animate width { duration: 220ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+                animate background { duration: 180ms; }
+
+                VerticalLayout {
+                    padding-top: 12px;
+                    padding-bottom: 16px;
+                    spacing: 10px;
+                    alignment: start;
+
+                    // Sidebar Play FAB — Primary Container color echoing bottom-right "启动游戏"
+                    HorizontalLayout {
+                        padding-left: root.sidebar-expanded ? 12px : 16px;
+                        padding-right: root.sidebar-expanded ? 12px : 16px;
+                        alignment: root.sidebar-expanded ? stretch : center;
+
+                        M3LaunchFab {
+                            width: root.sidebar-expanded ? 200px : 52px;
+                            height: 52px;
+                            corner-radius: 16px;
+                            extended: root.sidebar-expanded;
+                            label: root.game-running ? "运行中" : "启动游戏";
+                            icon: @image-url("assets/icons/play.svg");
+                            clicked => { root.launch-clicked(); }
+                        }
+                    }
+
+                    Rectangle { height: 4px; }
+
+                    M3SidebarItem {
+                        icon: @image-url("assets/icons/home.svg");
+                        label: "启动";
+                        active: root.active-tab == 0;
+                        expanded: root.sidebar-expanded;
+                        clicked => { root.active-tab = 0; }
+                    }
+
+                    M3SidebarItem {
+                        icon: @image-url("assets/icons/layers.svg");
+                        label: "版本";
+                        active: root.active-tab == 1;
+                        expanded: root.sidebar-expanded;
+                        clicked => { root.active-tab = 1; }
+                    }
+
+                    M3SidebarItem {
+                        icon: @image-url("assets/icons/download.svg");
+                        label: "下载";
+                        active: root.active-tab == 2;
+                        expanded: root.sidebar-expanded;
+                        clicked => {
+                            root.active-tab = 2;
+                            if root.dl-versions.length == 0 {
+                                root.dl-refresh-manifest();
+                            }
+                        }
+                    }
+
+                    M3SidebarItem {
+                        icon: @image-url("assets/icons/wifi.svg");
+                        label: "联机";
+                        active: root.active-tab == 3;
+                        expanded: root.sidebar-expanded;
+                        clicked => { root.active-tab = 3; }
+                    }
+
+                    M3SidebarItem {
+                        icon: @image-url("assets/icons/settings.svg");
+                        label: "设置";
+                        active: root.active-tab == 4;
+                        expanded: root.sidebar-expanded;
+                        clicked => { root.active-tab = 4; }
+                    }
+                }
+            }
+
+            // Main Content Canvas (Clean M3.surface separated from Unibody chrome)
+            Rectangle {
+                background: M3.surface;
+                animate background { duration: 180ms; }
+                horizontal-stretch: 1;
+
+                // ==================== Page 0: Launch Home (Unified 824px Grid, Squeeze-Right on Expand) ====================
+                if root.active-tab == 0 : Rectangle {
+                    // Fixed 824px unified layout:
+                    //   Hero (320) + gap (16) + Small (152) + gap (16) + Small (152) + gap (16) + Small (152) = 824px
+                    //   Row1 (152) + gap (16) + Row2 (152) = 320px (100% flush top & bottom with Hero!)
+                    // When sidebar expands (84px -> 224px), outer margin smoothly compresses (86px -> 16px),
+                    // squeezing the entire 1+6 matrix cleanly to the right without altering a single card size!
+                    property <length> stage-w: 824px;
+                    property <length> card-gap: 16px;
+                    property <length> hero-size: 320px;
+                    property <length> small-size: 152px;
+
+                    Rectangle {
+                        x: max(16px, (parent.width - stage-w) / 2);
+                        y: 0px;
+                        width: stage-w;
+                        height: parent.height;
+
+                        VerticalLayout {
+                            padding-top: 32px;
+                            padding-bottom: 32px;
+                            padding-left: 0px;
+                            padding-right: 0px;
+                            spacing: 0px;
+                            alignment: space-between;
+
+                            // Unified 1 Hero (320x320) + 6 Small Squares (152x152), uniform 16px gap everywhere
+                            Rectangle {
+                                width: stage-w;
+                                height: hero-size;
+
+                                // Hero Square (320x320)
+                                M3LaunchCard {
+                                    x: 0px;
+                                    y: 0px;
+                                    side-length: hero-size;
+                                    is-hero: true;
+                                    title: root.hero-slot.title;
+                                    subtitle: root.hero-slot.subtitle;
+                                    tag: root.hero-slot.tag;
+                                    empty-slot: root.hero-slot.empty;
+                                    selected: !root.hero-slot.empty && root.selected-version-index == root.hero-slot.version-index;
+                                    clicked => {
+                                        if !root.hero-slot.empty {
+                                            root.select-version(root.hero-slot.version-index);
+                                        } else {
+                                            root.active-tab = 2;
+                                        }
+                                    }
+                                }
+
+                                // Row 1 (3 small 152x152 squares, 16px from Hero & 16px between columns)
+                                M3LaunchCard {
+                                    x: hero-size + card-gap;
+                                    y: 0px;
+                                    side-length: small-size;
+                                    title: root.freq-1.title;
+                                    subtitle: root.freq-1.subtitle;
+                                    tag: root.freq-1.tag;
+                                    empty-slot: root.freq-1.empty;
+                                    selected: !root.freq-1.empty && root.selected-version-index == root.freq-1.version-index;
+                                    clicked => {
+                                        if !root.freq-1.empty { root.select-version(root.freq-1.version-index); }
+                                        else { root.active-tab = 2; }
+                                    }
+                                }
+
+                                M3LaunchCard {
+                                    x: hero-size + card-gap * 2 + small-size;
+                                    y: 0px;
+                                    side-length: small-size;
+                                    title: root.freq-2.title;
+                                    subtitle: root.freq-2.subtitle;
+                                    tag: root.freq-2.tag;
+                                    empty-slot: root.freq-2.empty;
+                                    selected: !root.freq-2.empty && root.selected-version-index == root.freq-2.version-index;
+                                    clicked => {
+                                        if !root.freq-2.empty { root.select-version(root.freq-2.version-index); }
+                                        else { root.active-tab = 2; }
+                                    }
+                                }
+
+                                M3LaunchCard {
+                                    x: hero-size + card-gap * 3 + small-size * 2;
+                                    y: 0px;
+                                    side-length: small-size;
+                                    title: root.freq-3.title;
+                                    subtitle: root.freq-3.subtitle;
+                                    tag: root.freq-3.tag;
+                                    empty-slot: root.freq-3.empty;
+                                    selected: !root.freq-3.empty && root.selected-version-index == root.freq-3.version-index;
+                                    clicked => {
+                                        if !root.freq-3.empty { root.select-version(root.freq-3.version-index); }
+                                        else { root.active-tab = 2; }
+                                    }
+                                }
+
+                                // Row 2 (3 small 152x152 squares, 16px below Row 1 -> bottom edge flush at 320px!)
+                                M3LaunchCard {
+                                    x: hero-size + card-gap;
+                                    y: small-size + card-gap;
+                                    side-length: small-size;
+                                    title: root.freq-4.title;
+                                    subtitle: root.freq-4.subtitle;
+                                    tag: root.freq-4.tag;
+                                    empty-slot: root.freq-4.empty;
+                                    selected: !root.freq-4.empty && root.selected-version-index == root.freq-4.version-index;
+                                    clicked => {
+                                        if !root.freq-4.empty { root.select-version(root.freq-4.version-index); }
+                                        else { root.active-tab = 2; }
+                                    }
+                                }
+
+                                M3LaunchCard {
+                                    x: hero-size + card-gap * 2 + small-size;
+                                    y: small-size + card-gap;
+                                    side-length: small-size;
+                                    title: root.freq-5.title;
+                                    subtitle: root.freq-5.subtitle;
+                                    tag: root.freq-5.tag;
+                                    empty-slot: root.freq-5.empty;
+                                    selected: !root.freq-5.empty && root.selected-version-index == root.freq-5.version-index;
+                                    clicked => {
+                                        if !root.freq-5.empty { root.select-version(root.freq-5.version-index); }
+                                        else { root.active-tab = 2; }
+                                    }
+                                }
+
+                                M3LaunchCard {
+                                    x: hero-size + card-gap * 3 + small-size * 2;
+                                    y: small-size + card-gap;
+                                    side-length: small-size;
+                                    title: root.freq-6.title;
+                                    subtitle: root.freq-6.subtitle;
+                                    tag: root.freq-6.tag;
+                                    empty-slot: root.freq-6.empty;
+                                    selected: !root.freq-6.empty && root.selected-version-index == root.freq-6.version-index;
+                                    clicked => {
+                                        if !root.freq-6.empty { root.select-version(root.freq-6.version-index); }
+                                        else { root.active-tab = 2; }
+                                    }
+                                }
+                            }
+
+                            // Lower Action Zone: aligned to the exact same 824px grid boundaries
+                            VerticalLayout {
+                                spacing: 24px;
+
+                                // Account Pill aligned right (216x56, radius 28)
+                                HorizontalLayout {
+                                    alignment: end;
+
+                                    M3AccountPill {
+                                        width: 216px;
+                                        player-name: root.active-account-name;
+                                        account-status: root.active-account-status;
+                                        avatar-letter: root.active-account-avatar;
+                                        clicked => { root.account-clicked(); }
+                                    }
+                                }
+
+                                // Bottom Row: 3 equal Tonal Folder Buttons + Echoing Extended Launch FAB
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    alignment: space-between;
+
+                                    HorizontalLayout {
+                                        spacing: 12px;
+                                        horizontal-stretch: 1;
+
+                                        M3TonalButton {
+                                            horizontal-stretch: 1;
+                                            btn-height: 56px;
+                                            corner-radius: 20px;
+                                            has-icon: true;
+                                            icon: @image-url("assets/icons/folder.svg");
+                                            label: "打开游戏目录";
+                                            clicked => { root.open-game-dir(); }
+                                        }
+
+                                        M3TonalButton {
+                                            horizontal-stretch: 1;
+                                            btn-height: 56px;
+                                            corner-radius: 20px;
+                                            has-icon: true;
+                                            icon: @image-url("assets/icons/folder.svg");
+                                            label: "打开模组目录";
+                                            clicked => { root.open-mods-dir(); }
+                                        }
+
+                                        M3TonalButton {
+                                            horizontal-stretch: 1;
+                                            btn-height: 56px;
+                                            corner-radius: 20px;
+                                            has-icon: true;
+                                            icon: @image-url("assets/icons/folder.svg");
+                                            label: "打开光影目录";
+                                            clicked => { root.open-shaders-dir(); }
+                                        }
+                                    }
+
+                                    Rectangle { width: 12px; }
+
+                                    M3LaunchFab {
+                                        width: 216px;
+                                        height: 56px;
+                                        corner-radius: 28px;
+                                        extended: true;
+                                        icon: @image-url("assets/icons/play.svg");
+                                        label: root.game-running ? "游戏运行中" : "启动游戏";
+                                        clicked => { root.launch-clicked(); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ==================== Page 1: Versions (PCL2 Compatible) ====================
+                if root.active-tab == 1 : VerticalLayout {
+                    padding: 28px;
+                    spacing: 14px;
+
+                    Rectangle {
+                        border-radius: 20px;
+                        background: M3.surface-container-low;
+                        border-width: 1px;
+                        border-color: M3.card-rim;
+
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 10px;
+
+                            HorizontalLayout {
+                                spacing: 10px;
+
+                                LineEdit {
+                                    text <=> root.game-dir-path;
+                                    placeholder-text: "默认锁定 PCLR\\.minecraft，也可手动挂载其他游戏目录...";
+                                    height: 40px;
+                                    horizontal-stretch: 1;
+                                }
+
+                                M3FilledButton {
+                                    has-icon: true;
+                                    icon: @image-url("assets/icons/refresh.svg");
+                                    label: "扫描";
+                                    clicked => { root.scan-game-dir(root.game-dir-path); }
+                                }
+
+                                M3TonalButton {
+                                    label: "便携默认";
+                                    clicked => { root.reset-to-portable-dir(); }
+                                }
+
+                                M3IconButton {
+                                    icon: @image-url("assets/icons/folder.svg");
+                                    tonal: true;
+                                    clicked => { root.open-dir(root.game-dir-path); }
+                                }
+                            }
+
+                            Text {
+                                text: root.scan-summary-text;
+                                color: M3.on-surface-variant;
+                                font-size: 12px;
+                            }
+                        }
+                    }
+
+                    ScrollView {
+                        VerticalLayout {
+                            spacing: 10px;
+                            padding-right: 8px;
+
+                            for ver[idx] in root.versions : Rectangle {
+                                height: 80px;
+                                border-radius: 18px;
+                                background: idx == root.selected-version-index ?
+                                    M3.secondary-container : M3.surface-container-low;
+                                border-width: idx == root.selected-version-index ? 0px : 1px;
+                                border-color: M3.card-rim;
+                                animate background { duration: 150ms; }
+                                clip: true;
+
+                                Rectangle {
+                                    width: 100%;
+                                    height: 100%;
+                                    background: ver-ta.has-hover ? M3.state-hover : transparent;
+                                }
+
+                                ver-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.select-version(idx); }
+                                }
+
+                                HorizontalLayout {
+                                    padding-left: 18px;
+                                    padding-right: 14px;
+                                    spacing: 14px;
+                                    alignment: space-between;
+
+                                    HorizontalLayout {
+                                        spacing: 14px;
+                                        alignment: start;
+
+                                        Rectangle {
+                                            width: 44px;
+                                            height: 44px;
+                                            y: (parent.height - self.height) / 2;
+                                            border-radius: 14px;
+                                            background: idx == root.selected-version-index ?
+                                                M3.primary : M3.primary-container;
+
+                                            Text {
+                                                text: ver.loader == "Fabric" ? "F" :
+                                                    ver.loader == "NeoForge" ? "NF" :
+                                                    ver.loader == "Forge" ? "Fg" : "MC";
+                                                color: idx == root.selected-version-index ?
+                                                    M3.on-primary : M3.on-primary-container;
+                                                font-size: 13.5px;
+                                                font-weight: 700;
+                                                horizontal-alignment: center;
+                                                vertical-alignment: center;
+                                            }
+                                        }
+
+                                        VerticalLayout {
+                                            spacing: 5px;
+                                            alignment: center;
+
+                                            HorizontalLayout {
+                                                spacing: 8px;
+                                                alignment: start;
+
+                                                Text {
+                                                    text: ver.name;
+                                                    color: idx == root.selected-version-index ?
+                                                        M3.on-secondary-container : M3.on-surface;
+                                                    font-size: 14.5px;
+                                                    font-weight: 600;
+                                                    vertical-alignment: center;
+                                                }
+
+                                                M3Chip {
+                                                    label: ver.loader + " " + ver.mc-version;
+                                                    chip-bg: M3.primary-container;
+                                                    chip-fg: M3.on-primary-container;
+                                                }
+
+                                                if ver.isolated : M3Chip {
+                                                    label: "版本隔离";
+                                                    chip-bg: M3.success-container;
+                                                    chip-fg: M3.on-success-container;
+                                                }
+
+                                                if ver.has-pcl-ini : M3Chip {
+                                                    label: "PCL Setup.ini";
+                                                    chip-bg: M3.warning-container;
+                                                    chip-fg: M3.on-warning-container;
+                                                }
+                                            }
+
+                                            Text {
+                                                text: ver.custom-info != "" ?
+                                                    (ver.mods-summary + " · " + ver.custom-info) :
+                                                    ver.mods-summary;
+                                                color: M3.on-surface-variant;
+                                                font-size: 12px;
+                                            }
+                                        }
+                                    }
+
+                                    HorizontalLayout {
+                                        spacing: 6px;
+                                        alignment: end;
+
+                                        Rectangle {
+                                            height: 30px;
+                                            y: (parent.height - self.height) / 2;
+                                            border-radius: 15px;
+                                            background: ver.pinned-hero ? M3.primary-container : M3.surface-container-high;
+
+                                            TouchArea {
+                                                mouse-cursor: pointer;
+                                                clicked => { root.pin-hero-version(idx); }
+                                            }
+
+                                            HorizontalLayout {
+                                                padding-left: 10px;
+                                                padding-right: 10px;
+
+                                                Text {
+                                                    text: ver.pinned-hero ? "已钉选大卡" : "设为首页大卡";
+                                                    color: ver.pinned-hero ? M3.on-primary-container : M3.on-surface-variant;
+                                                    font-size: 11px;
+                                                    font-weight: 600;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
+                                        }
+
+                                        M3IconButton {
+                                            y: (parent.height - self.height) / 2;
+                                            icon: ver.starred ?
+                                                @image-url("assets/icons/star_filled.svg") :
+                                                @image-url("assets/icons/star_outline.svg");
+                                            icon-color: ver.starred ? #F59E0B : M3.on-surface-variant;
+                                            clicked => { root.toggle-star(idx); }
+                                        }
+
+                                        M3IconButton {
+                                            y: (parent.height - self.height) / 2;
+                                            icon: @image-url("assets/icons/folder.svg");
+                                            icon-color: M3.on-surface-variant;
+                                            clicked => { root.open-dir(ver.dir-path); }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ==================== Page 2: PCL2-style 4-Tab Download Hub ====================
+                if root.active-tab == 2 : VerticalLayout {
+                    padding: 24px;
+                    spacing: 12px;
+
+                    // Top M3 Sub-Tab Strip: 自动安装 | 模组 | 光影 | 资源包
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: space-between;
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+
+                            for sub_label[sidx] in ["自动安装", "模组 (Modrinth)", "光影 (Shader)", "资源包"] : Rectangle {
+                                height: 36px;
+                                border-radius: 18px;
+                                background: root.dl-subtab == sidx ?
+                                    M3.primary : M3.surface-container-high;
+
+                                TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => {
+                                        root.dl-subtab = sidx;
+                                        if sidx > 0 {
+                                            root.res-search(sidx, root.res-search-query, root.res-match-instance);
+                                        }
+                                    }
+                                }
+
+                                HorizontalLayout {
+                                    padding-left: 16px;
+                                    padding-right: 16px;
+
+                                    Text {
+                                        text: sub_label;
+                                        color: root.dl-subtab == sidx ?
+                                            M3.on-primary : M3.on-surface-variant;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+
+                        M3TonalButton {
+                            btn-height: 36px;
+                            label: root.dl-use-bmcl ? "镜像: BMCLAPI 加速" : "镜像: 官方源优先";
+                            clicked => { root.dl-toggle-mirror(); }
+                        }
+                    }
+
+                    // Active Download Progress Card (shared across Auto-Install & Modrinth)
+                    if root.dl-installing || root.dl-stage-text != "" : Rectangle {
+                        border-radius: 16px;
+                        background: M3.primary-container;
+
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 8px;
+
+                            HorizontalLayout {
+                                alignment: space-between;
+
+                                Text {
+                                    text: root.dl-stage-text;
+                                    color: M3.on-primary-container;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                }
+
+                                Text {
+                                    text: root.dl-detail-text;
+                                    color: M3.on-primary-container;
+                                    font-size: 11.5px;
+                                }
+                            }
+
+                            Rectangle {
+                                height: 7px;
+                                border-radius: 4px;
+                                background: M3.surface-container-lowest;
+                                clip: true;
+
+                                Rectangle {
+                                    x: 0px;
+                                    y: 0px;
+                                    height: parent.height;
+                                    width: parent.width * max(0.0, min(1.0, root.dl-progress));
+                                    border-radius: 4px;
+                                    background: M3.primary;
+                                    animate width { duration: 150ms; easing: ease-out; }
+                                }
+                            }
+                        }
+                    }
+
+                    // ==================== Sub-Tab 0: Auto-Install (MC + Fabric/NeoForge/Forge/OptiFine) ====================
+                    if root.dl-subtab == 0 : VerticalLayout {
+                        spacing: 12px;
+                        vertical-stretch: 1;
+
+                        // Search & Filter Card
+                        Rectangle {
+                            border-radius: 18px;
+                            background: M3.surface-container-low;
+                            border-width: 1px;
+                            border-color: M3.card-rim;
+
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 10px;
+
+                                HorizontalLayout {
+                                    spacing: 10px;
+
+                                    LineEdit {
+                                        text <=> root.dl-search-query;
+                                        placeholder-text: "搜索 Minecraft 版本（如 1.21.4、1.20.1、26.2）...";
+                                        height: 38px;
+                                        horizontal-stretch: 1;
+                                        edited(text) => {
+                                            root.dl-filter-changed(text, root.dl-filter-kind);
+                                        }
+                                    }
+
+                                    M3FilledButton {
+                                        has-icon: true;
+                                        icon: @image-url("assets/icons/refresh.svg");
+                                        label: "刷新清单";
+                                        clicked => { root.dl-refresh-manifest(); }
+                                    }
+                                }
+
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    alignment: space-between;
+
+                                    HorizontalLayout {
+                                        spacing: 6px;
+                                        alignment: start;
+
+                                        for tab_label[idx] in ["正式版", "快照版", "远古版", "全部"] : Rectangle {
+                                            height: 28px;
+                                            border-radius: 10px;
+                                            background: root.dl-filter-kind == idx ?
+                                                M3.secondary-container : M3.surface-container;
+
+                                            TouchArea {
+                                                mouse-cursor: pointer;
+                                                clicked => {
+                                                    root.dl-filter-kind = idx;
+                                                    root.dl-filter-changed(root.dl-search-query, idx);
+                                                }
+                                            }
+
+                                            HorizontalLayout {
+                                                padding-left: 11px;
+                                                padding-right: 11px;
+
+                                                Text {
+                                                    text: tab_label;
+                                                    color: root.dl-filter-kind == idx ?
+                                                        M3.on-secondary-container : M3.on-surface-variant;
+                                                    font-size: 12px;
+                                                    font-weight: root.dl-filter-kind == idx ? 600 : 500;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Text {
+                                        text: root.dl-manifest-status;
+                                        color: M3.on-surface-variant;
+                                        font-size: 11.5px;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+
+                        // PCL2-style One-Stop Loader Assembly Card
+                        if root.dl-selected-id != "" : Rectangle {
+                            border-radius: 18px;
+                            background: M3.surface-container-low;
+                            border-width: 1px;
+                            border-color: M3.primary;
+
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 10px;
+
+                                HorizontalLayout {
+                                    alignment: space-between;
+
+                                    Text {
+                                        text: "一站式组装 · Minecraft " + root.dl-selected-id;
+                                        color: M3.on-surface;
+                                        font-size: 14px;
+                                        font-weight: 700;
+                                    }
+
+                                    Text {
+                                        text: root.dl-loader-status;
+                                        color: M3.on-surface-variant;
+                                        font-size: 11.5px;
+                                    }
+                                }
+
+                                // Loader Type Selector Chips
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    alignment: start;
+
+                                    for l_chip[lidx] in [
+                                        { label: "纯原版", count: 1 },
+                                        { label: "Fabric", count: root.dl-fabric-count },
+                                        { label: "NeoForge", count: root.dl-neoforge-count },
+                                        { label: "Forge", count: root.dl-forge-count },
+                                        { label: "OptiFine", count: root.dl-optifine-count },
+                                    ] : Rectangle {
+                                        height: 30px;
+                                        border-radius: 10px;
+                                        background: root.dl-loader-kind == lidx ?
+                                            M3.primary-container : M3.surface-container;
+                                        opacity: (lidx == 0 || l_chip.count > 0) ? 1.0 : 0.45;
+
+                                        TouchArea {
+                                            mouse-cursor: (lidx == 0 || l_chip.count > 0) ? pointer : default;
+                                            clicked => {
+                                                if lidx == 0 || l_chip.count > 0 {
+                                                    root.dl-select-loader-kind(lidx);
+                                                }
+                                            }
+                                        }
+
+                                        HorizontalLayout {
+                                            padding-left: 12px;
+                                            padding-right: 12px;
+
+                                            Text {
+                                                text: lidx == 0 ? l_chip.label :
+                                                    (l_chip.count > 0 ? l_chip.label + " (" + l_chip.count + ")" : l_chip.label + " (无)");
+                                                color: root.dl-loader-kind == lidx ?
+                                                    M3.on-primary-container : M3.on-surface-variant;
+                                                font-size: 12px;
+                                                font-weight: root.dl-loader-kind == lidx ? 700 : 500;
+                                                vertical-alignment: center;
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Specific Loader Version Chips (when non-vanilla loader chosen)
+                                if root.dl-loader-kind > 0 && root.dl-loader-versions.length > 0 : HorizontalLayout {
+                                    spacing: 6px;
+                                    alignment: start;
+
+                                    Text {
+                                        text: "加载器版本：";
+                                        color: M3.on-surface-variant;
+                                        font-size: 11.5px;
+                                        vertical-alignment: center;
+                                    }
+
+                                    for lv in root.dl-loader-versions : Rectangle {
+                                        height: 26px;
+                                        border-radius: 8px;
+                                        background: lv == root.dl-selected-loader-ver ?
+                                            M3.secondary-container : M3.surface-container;
+
+                                        TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => { root.dl-select-loader-ver(lv); }
+                                        }
+
+                                        HorizontalLayout {
+                                            padding-left: 9px;
+                                            padding-right: 9px;
+
+                                            Text {
+                                                text: lv;
+                                                color: lv == root.dl-selected-loader-ver ?
+                                                    M3.on-secondary-container : M3.on-surface-variant;
+                                                font-size: 11px;
+                                                font-weight: lv == root.dl-selected-loader-ver ? 700 : 500;
+                                                vertical-alignment: center;
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Custom Name + Install CTA
+                                HorizontalLayout {
+                                    spacing: 10px;
+
+                                    LineEdit {
+                                        text <=> root.dl-custom-name;
+                                        placeholder-text: "自定义隔离版本名（支持中文与全角括号）";
+                                        height: 38px;
+                                        horizontal-stretch: 1;
+                                    }
+
+                                    M3FilledButton {
+                                        has-icon: true;
+                                        icon: @image-url("assets/icons/download.svg");
+                                        label: root.dl-installing ? "安装中..." : "开始安装";
+                                        clicked => {
+                                            if !root.dl-installing {
+                                                root.dl-start-install(root.dl-selected-id, root.dl-custom-name);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Remote Version List
+                        ScrollView {
+                            VerticalLayout {
+                                spacing: 7px;
+                                padding-right: 8px;
+
+                                for rv in root.dl-versions : Rectangle {
+                                    height: 54px;
+                                    border-radius: 14px;
+                                    background: rv.id == root.dl-selected-id ?
+                                        M3.secondary-container : M3.surface-container-low;
+                                    border-width: rv.id == root.dl-selected-id ? 0px : 1px;
+                                    border-color: M3.card-rim;
+                                    clip: true;
+
+                                    Rectangle {
+                                        width: 100%;
+                                        height: 100%;
+                                        background: rv-ta.has-hover ? M3.state-hover : transparent;
+                                    }
+
+                                    rv-ta := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { root.dl-select-remote(rv.id); }
+                                    }
+
+                                    HorizontalLayout {
+                                        padding-left: 16px;
+                                        padding-right: 16px;
+                                        alignment: space-between;
+
+                                        HorizontalLayout {
+                                            spacing: 10px;
+                                            alignment: start;
+
+                                            Text {
+                                                text: "Minecraft " + rv.id;
+                                                color: rv.id == root.dl-selected-id ?
+                                                    M3.on-secondary-container : M3.on-surface;
+                                                font-size: 13.5px;
+                                                font-weight: 600;
+                                                vertical-alignment: center;
+                                            }
+
+                                            M3Chip {
+                                                y: (parent.height - self.height) / 2;
+                                                label: rv.kind-label;
+                                                chip-bg: rv.is-release ? M3.primary-container : M3.surface-container-high;
+                                                chip-fg: rv.is-release ? M3.on-primary-container : M3.on-surface-variant;
+                                            }
+                                        }
+
+                                        Text {
+                                            text: "发布于 " + rv.release-date;
+                                            color: M3.on-surface-variant;
+                                            font-size: 12px;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ==================== Sub-Tabs 1..3: Modrinth Mods / Shaders / Resource Packs ====================
+                    if root.dl-subtab > 0 : VerticalLayout {
+                        spacing: 12px;
+                        vertical-stretch: 1;
+
+                        Rectangle {
+                            border-radius: 18px;
+                            background: M3.surface-container-low;
+                            border-width: 1px;
+                            border-color: M3.card-rim;
+
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 10px;
+
+                                HorizontalLayout {
+                                    spacing: 10px;
+
+                                    LineEdit {
+                                        text <=> root.res-search-query;
+                                        placeholder-text:
+                                            root.dl-subtab == 1 ? "搜索 Modrinth 模组（如 Sodium、Iris、Create、JEI）..." :
+                                            root.dl-subtab == 2 ? "搜索 Modrinth 光影（如 Complementary、BSL、Solas）..." :
+                                            "搜索 Modrinth 资源包（如 Patrix、Faithful、Fresh Animations）...";
+                                        height: 38px;
+                                        horizontal-stretch: 1;
+                                        accepted(text) => {
+                                            root.res-search(root.dl-subtab, text, root.res-match-instance);
+                                        }
+                                    }
+
+                                    M3FilledButton {
+                                        label: "搜索";
+                                        clicked => {
+                                            root.res-search(root.dl-subtab, root.res-search-query, root.res-match-instance);
+                                        }
+                                    }
+                                }
+
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    alignment: space-between;
+
+                                    Rectangle {
+                                        height: 28px;
+                                        border-radius: 10px;
+                                        background: root.res-match-instance ?
+                                            M3.secondary-container : M3.surface-container;
+
+                                        TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => {
+                                                root.res-match-instance = !root.res-match-instance;
+                                                root.res-search(root.dl-subtab, root.res-search-query, root.res-match-instance);
+                                            }
+                                        }
+
+                                        HorizontalLayout {
+                                            padding-left: 12px;
+                                            padding-right: 12px;
+
+                                            Text {
+                                                text: root.res-match-instance ?
+                                                    "✓ 按当前实例适配筛选：" + root.selected-version-name :
+                                                    "显示全部版本资源（落盘至 " + root.selected-version-name + "）";
+                                                color: root.res-match-instance ?
+                                                    M3.on-secondary-container : M3.on-surface-variant;
+                                                font-size: 11.5px;
+                                                font-weight: 600;
+                                                vertical-alignment: center;
+                                            }
+                                        }
+                                    }
+
+                                    Text {
+                                        text: root.res-status-text;
+                                        color: M3.on-surface-variant;
+                                        font-size: 11.5px;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+
+                        ScrollView {
+                            VerticalLayout {
+                                spacing: 8px;
+                                padding-right: 8px;
+
+                                for item in root.res-items : Rectangle {
+                                    height: 76px;
+                                    border-radius: 16px;
+                                    background: M3.surface-container-low;
+                                    border-width: 1px;
+                                    border-color: M3.card-rim;
+
+                                    HorizontalLayout {
+                                        padding-left: 16px;
+                                        padding-right: 14px;
+                                        spacing: 12px;
+                                        alignment: space-between;
+
+                                        VerticalLayout {
+                                            spacing: 4px;
+                                            alignment: center;
+                                            horizontal-stretch: 1;
+
+                                            HorizontalLayout {
+                                                spacing: 8px;
+                                                alignment: start;
+
+                                                Text {
+                                                    text: item.title;
+                                                    color: M3.on-surface;
+                                                    font-size: 14px;
+                                                    font-weight: 700;
+                                                    vertical-alignment: center;
+                                                }
+
+                                                M3Chip {
+                                                    y: (parent.height - self.height) / 2;
+                                                    label: item.downloads;
+                                                    chip-bg: M3.surface-container-high;
+                                                    chip-fg: M3.on-surface-variant;
+                                                }
+                                            }
+
+                                            Text {
+                                                text: item.description;
+                                                color: M3.on-surface-variant;
+                                                font-size: 12px;
+                                                overflow: elide;
+                                            }
+                                        }
+
+                                        M3TonalButton {
+                                            y: (parent.height - self.height) / 2;
+                                            btn-height: 36px;
+                                            has-icon: true;
+                                            icon: @image-url("assets/icons/download.svg");
+                                            label: root.dl-installing ? "下载中..." : "下载到当前版本";
+                                            clicked => {
+                                                if !root.dl-installing {
+                                                    root.res-download(root.dl-subtab, item.project-id, item.title);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ==================== Page 3: Multiplayer (LAN Bridge) ====================
+                if root.active-tab == 3 : ScrollView {
+                    VerticalLayout {
+                        padding: 28px;
+                        spacing: 14px;
+
+                        M3CollapsibleCard {
+                            title: "局域网联机桥接（陶瓦 / 营火生态集成）";
+                            subtitle: "不自造重型中继，保持 PCLR 极致轻量";
+                            has-icon: true;
+                            icon: @image-url("assets/icons/wifi.svg");
+                            expanded: true;
+
+                            Text {
+                                text: "• 自动监听 Minecraft 局域网开放端口与广播（无需手动查端口）\n• 后续支持一键对接 陶瓦 (Terracotta)、营火 等成熟联机工具\n• 联机组件与 PCLR 主内核完全解耦，零额外后台常驻开销";
+                                color: M3.on-surface-variant;
+                                font-size: 13px;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+
+                // ==================== Page 4: Settings & Telemetry ====================
+                if root.active-tab == 4 : ScrollView {
+                    VerticalLayout {
+                        padding: 28px;
+                        spacing: 14px;
+
+                        // Material You Seed Studio
+                        M3CollapsibleCard {
+                            title: "Material You 动态配色";
+                            subtitle: "顶栏、侧边栏、卡片与按钮按 HCT 规则整体协调变色";
+                            has-icon: true;
+                            icon: @image-url("assets/icons/light_mode.svg");
+                            expanded: true;
+
+                            HorizontalLayout {
+                                spacing: 12px;
+                                alignment: start;
+
+                                M3SeedSwatch {
+                                    name: "静谧钴蓝";
+                                    top-half: #3B5BA9;
+                                    bottom-half: #DBE1FF;
+                                    selected: M3.seed == 0;
+                                    clicked => { M3.seed = 0; root.theme-updated(M3.dark, 0); }
+                                }
+
+                                M3SeedSwatch {
+                                    name: "松林翡翠";
+                                    top-half: #006A60;
+                                    bottom-half: #74F8E5;
+                                    selected: M3.seed == 1;
+                                    clicked => { M3.seed = 1; root.theme-updated(M3.dark, 1); }
+                                }
+
+                                M3SeedSwatch {
+                                    name: "陶瓦暖橙";
+                                    top-half: #9C422B;
+                                    bottom-half: #FFDBD1;
+                                    selected: M3.seed == 2;
+                                    clicked => { M3.seed = 2; root.theme-updated(M3.dark, 2); }
+                                }
+
+                                M3SeedSwatch {
+                                    name: "星云紫丁香";
+                                    top-half: #6750A4;
+                                    bottom-half: #EADDFF;
+                                    selected: M3.seed == 3;
+                                    clicked => { M3.seed = 3; root.theme-updated(M3.dark, 3); }
+                                }
+                            }
+
+                            HorizontalLayout {
+                                alignment: start;
+
+                                M3TonalButton {
+                                    has-icon: true;
+                                    icon: M3.dark ?
+                                        @image-url("assets/icons/light_mode.svg") :
+                                        @image-url("assets/icons/dark_mode.svg");
+                                    label: M3.dark ? "切换为明亮模式" : "切换为深色模式";
+                                    clicked => {
+                                        M3.dark = !M3.dark;
+                                        Palette.color-scheme = M3.dark ? ColorScheme.dark : ColorScheme.light;
+                                        root.theme-updated(M3.dark, M3.seed);
+                                    }
+                                }
+                            }
+                        }
+
+                        // Game Launch Memory & Logs
+                        M3CollapsibleCard {
+                            title: "游戏内存分配与实时日志";
+                            subtitle: "当前最大堆内存：" + root.max-memory-mb + " MB（自动保存至 PCLR\\config.toml）";
+                            has-icon: true;
+                            icon: @image-url("assets/icons/settings.svg");
+                            expanded: true;
+
+                            HorizontalLayout {
+                                spacing: 8px;
+                                alignment: start;
+
+                                for mem_opt in [2048, 4096, 6144, 8192] : Rectangle {
+                                    height: 36px;
+                                    border-radius: 18px;
+                                    background: root.max-memory-mb == mem_opt ?
+                                        M3.primary : M3.secondary-container;
+
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => {
+                                            root.max-memory-mb = mem_opt;
+                                            root.set-max-memory(mem_opt);
+                                        }
+                                    }
+
+                                    HorizontalLayout {
+                                        padding-left: 16px;
+                                        padding-right: 16px;
+
+                                        Text {
+                                            text: (mem_opt / 1024) + " GB (" + mem_opt + "M)";
+                                            color: root.max-memory-mb == mem_opt ?
+                                                M3.on-primary : M3.on-secondary-container;
+                                            font-size: 12.5px;
+                                            font-weight: 600;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+
+                                M3TonalButton {
+                                    label: "查看最近游戏日志";
+                                    clicked => { root.log-modal-open = true; }
+                                }
+                            }
+                        }
+
+                        // Real-time Performance & IME Diagnostics
+                        M3CollapsibleCard {
+                            title: "实时性能监控与中文输入测试";
+                            subtitle: "冷启动 " + root.cold-start-text + " · Working Set " + root.working-set-text;
+                            has-icon: true;
+                            icon: @image-url("assets/icons/speed.svg");
+                            expanded: true;
+
+                            HorizontalLayout {
+                                spacing: 10px;
+
+                                M3MetricTile {
+                                    label: "冷启动首帧";
+                                    value: root.cold-start-text;
+                                    hint: "入口 → 首帧就绪";
+                                }
+
+                                M3MetricTile {
+                                    label: "Working Set";
+                                    value: root.working-set-text;
+                                    hint: "任务管理器同源";
+                                }
+
+                                M3MetricTile {
+                                    label: "Private Bytes";
+                                    value: root.private-bytes-text;
+                                    hint: "进程独占内存";
+                                }
+
+                                M3MetricTile {
+                                    label: "渲染后端";
+                                    value: root.renderer-text;
+                                    hint: "SLINT_BACKEND";
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 10px;
+
+                                LineEdit {
+                                    text <=> root.ime-test-text;
+                                    placeholder-text: "中文输入法 (IME) 测试框...";
+                                    height: 40px;
+                                    horizontal-stretch: 1;
+                                }
+
+                                M3FilledButton {
+                                    has-icon: true;
+                                    icon: @image-url("assets/icons/refresh.svg");
+                                    label: "刷新内存";
+                                    clicked => { root.refresh-metrics(); }
+                                }
+                            }
+                        }
+
+                        // Portable Zero-C-Drive Paths
+                        M3CollapsibleCard {
+                            title: "零 C 盘便携存储路径";
+                            subtitle: root.portable-root-path;
+                            has-icon: true;
+                            icon: @image-url("assets/icons/shield.svg");
+                            expanded: false;
+
+                            VerticalLayout {
+                                spacing: 5px;
+
+                                Text { text: "• 程序根目录：" + root.portable-root-path; color: M3.on-surface; font-size: 12.5px; overflow: elide; }
+                                Text { text: "• 默认游戏本体：" + root.portable-root-path + "\\.minecraft"; color: M3.on-surface-variant; font-size: 12px; overflow: elide; }
+                                Text { text: "• 配置与数据：" + root.portable-data-path; color: M3.on-surface-variant; font-size: 12px; overflow: elide; }
+                                Text { text: "• 下载与缓存：" + root.portable-cache-path; color: M3.on-surface-variant; font-size: 12px; overflow: elide; }
+                                Text { text: "• 托管 Java：" + root.portable-runtime-path; color: M3.on-surface-variant; font-size: 12px; overflow: elide; }
+                            }
+                        }
+
+                        // Java Runtimes
+                        M3CollapsibleCard {
+                            title: "本机 Java 运行时";
+                            subtitle: root.java-summary-text;
+                            has-icon: true;
+                            icon: @image-url("assets/icons/settings.svg");
+                            expanded: false;
+
+                            for java_path in root.java-list : Text {
+                                text: "• " + java_path;
+                                color: M3.on-surface-variant;
+                                font-size: 12px;
+                                overflow: elide;
+                            }
+                        }
+
+                        // About Slint Attribution
+                        M3CollapsibleCard {
+                            title: "关于 PCLR 与 Slint 开源署名";
+                            subtitle: "符合 Royalty-Free v2.0 桌面许可要求";
+                            has-icon: true;
+                            icon: @image-url("assets/icons/home.svg");
+                            expanded: false;
+
+                            AboutSlint {
+                                preferred-height: 110px;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ==================== M3 Account Switcher & Login Dialog ====================
+    if root.account-modal-open : Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+        background: #00000066;
+
+        TouchArea {
+            clicked => { root.account-modal-open = false; }
+        }
+
+        Rectangle {
+            width: 520px;
+            height: 490px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: 28px;
+            background: M3.surface-container-high;
+            border-width: 1px;
+            border-color: M3.card-rim;
+            drop-shadow-blur: 24px;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-color: M3.shadow-subtle;
+
+            TouchArea {} // absorb background clicks
+
+            VerticalLayout {
+                padding: 24px;
+                spacing: 14px;
+
+                HorizontalLayout {
+                    alignment: space-between;
+
+                    VerticalLayout {
+                        spacing: 2px;
+                        Text {
+                            text: "账号管理";
+                            color: M3.on-surface;
+                            font-size: 20px;
+                            font-weight: 700;
+                        }
+                        Text {
+                            text: "凭据经 Windows DPAPI 加密存于 PCLR\\accounts.dat，绝不碰 C 盘";
+                            color: M3.on-surface-variant;
+                            font-size: 11.5px;
+                        }
+                    }
+
+                    M3TonalButton {
+                        label: "关闭";
+                        clicked => { root.account-modal-open = false; }
+                    }
+                }
+
+                // Existing accounts list
+                ScrollView {
+                    height: 132px;
+                    VerticalLayout {
+                        spacing: 8px;
+                        for acc in root.accounts : Rectangle {
+                            height: 54px;
+                            border-radius: 16px;
+                            background: acc.active ? M3.secondary-container : M3.surface-container-low;
+
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.select-account(acc.id); }
+                            }
+
+                            HorizontalLayout {
+                                padding-left: 12px;
+                                padding-right: 14px;
+                                spacing: 10px;
+                                alignment: space-between;
+
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    alignment: start;
+
+                                    Rectangle {
+                                        width: 34px;
+                                        height: 34px;
+                                        y: (parent.height - self.height) / 2;
+                                        border-radius: 17px;
+                                        background: M3.primary;
+
+                                        Text {
+                                            text: acc.avatar-letter;
+                                            color: M3.on-primary;
+                                            font-size: 14px;
+                                            font-weight: 700;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Text {
+                                            text: acc.username;
+                                            color: M3.on-surface;
+                                            font-size: 13.5px;
+                                            font-weight: 600;
+                                        }
+                                        Text {
+                                            text: acc.kind-label;
+                                            color: M3.on-surface-variant;
+                                            font-size: 11px;
+                                        }
+                                    }
+                                }
+
+                                if acc.active : M3Chip {
+                                    y: (parent.height - self.height) / 2;
+                                    label: "当前使用";
+                                    chip-bg: M3.primary-container;
+                                    chip-fg: M3.on-primary-container;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Add Offline Account
+                Rectangle {
+                    border-radius: 16px;
+                    background: M3.surface-container-low;
+
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 8px;
+
+                        Text {
+                            text: "添加离线账号（立即开玩）";
+                            color: M3.on-surface;
+                            font-size: 13px;
+                            font-weight: 600;
+                        }
+
+                        HorizontalLayout {
+                            spacing: 8px;
+
+                            LineEdit {
+                                text <=> root.offline-name-input;
+                                placeholder-text: "输入玩家名称（如 Alex）...";
+                                height: 38px;
+                                horizontal-stretch: 1;
+                            }
+
+                            M3FilledButton {
+                                label: "添加离线";
+                                clicked => { root.add-offline-account(root.offline-name-input); }
+                            }
+                        }
+                    }
+                }
+
+                // One-Click Microsoft Official Login (Zero Configuration, PCL2-like experience)
+                Rectangle {
+                    border-radius: 16px;
+                    background: M3.surface-container-low;
+
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 10px;
+
+                        HorizontalLayout {
+                            alignment: space-between;
+
+                            VerticalLayout {
+                                spacing: 2px;
+                                Text {
+                                    text: "微软正版登录";
+                                    color: M3.on-surface;
+                                    font-size: 13.5px;
+                                    font-weight: 700;
+                                }
+                                Text {
+                                    text: "点击后自动弹出微软官方网页，登录完成即自动接入";
+                                    color: M3.on-surface-variant;
+                                    font-size: 11.5px;
+                                }
+                            }
+
+                            M3FilledButton {
+                                label: root.ms-login-pending ? "等待浏览器确认..." : "一键微软登录";
+                                clicked => {
+                                    if !root.ms-login-pending {
+                                        root.start-ms-login();
+                                    }
+                                }
+                            }
+                        }
+
+                        if root.ms-user-code != "" : Rectangle {
+                            border-radius: 12px;
+                            background: M3.primary-container;
+
+                            HorizontalLayout {
+                                padding-left: 14px;
+                                padding-right: 10px;
+                                padding-top: 8px;
+                                padding-bottom: 8px;
+                                alignment: space-between;
+
+                                VerticalLayout {
+                                    spacing: 2px;
+                                    alignment: center;
+                                    Text {
+                                        text: "一次性授权码（已自动复制并预填至网页）";
+                                        color: M3.on-primary-container;
+                                        font-size: 11px;
+                                    }
+                                    Text {
+                                        text: root.ms-user-code;
+                                        color: M3.on-primary-container;
+                                        font-size: 18px;
+                                        font-weight: 800;
+                                    }
+                                }
+
+                                M3TonalButton {
+                                    y: (parent.height - self.height) / 2;
+                                    label: "复制码";
+                                    clicked => { root.copy-ms-code(); }
+                                }
+                            }
+                        }
+
+                        if root.ms-device-code-hint != "" : Text {
+                            text: root.ms-device-code-hint;
+                            color: M3.primary;
+                            font-size: 12px;
+                            font-weight: 500;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ==================== M3 Live Game Log Dialog ====================
+    if root.log-modal-open : Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+        background: #00000066;
+
+        TouchArea {
+            clicked => { root.log-modal-open = false; }
+        }
+
+        Rectangle {
+            width: 740px;
+            height: 460px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: 24px;
+            background: M3.surface-container-high;
+            border-width: 1px;
+            border-color: M3.card-rim;
+
+            TouchArea {}
+
+            VerticalLayout {
+                padding: 20px;
+                spacing: 12px;
+
+                HorizontalLayout {
+                    alignment: space-between;
+
+                    Text {
+                        text: "游戏实时日志（同步写入 PCLR\\logs\\latest-game.log）";
+                        color: M3.on-surface;
+                        font-size: 16px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+
+                        M3FilledButton {
+                            label: "复制日志";
+                            clicked => { root.copy-game-log(); }
+                        }
+
+                        M3TonalButton {
+                            label: "关闭";
+                            clicked => { root.log-modal-open = false; }
+                        }
+                    }
+                }
+
+                ScrollView {
+                    Rectangle {
+                        border-radius: 14px;
+                        background: M3.surface-container-lowest;
+                        min-height: 340px;
+
+                        VerticalLayout {
+                            padding: 12px;
+                            Text {
+                                text: root.game-log-tail;
+                                color: M3.on-surface;
+                                font-size: 11.5px;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

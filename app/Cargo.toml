@@ -1,0 +1,28 @@
+[package]
+name = "pclr"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+build = "build.rs"
+
+[[bin]]
+name = "PCLR"
+path = "src/main.rs"
+
+[features]
+default = []
+skia = ["slint/renderer-skia"]
+
+[dependencies]
+pclr-core = { path = "../crates/pclr-core" }
+pclr-platform = { path = "../crates/pclr-platform" }
+pclr-compat-pcl = { path = "../crates/pclr-compat-pcl" }
+pclr-download = { path = "../crates/pclr-download" }
+pclr-auth = { path = "../crates/pclr-auth" }
+pclr-minecraft = { path = "../crates/pclr-minecraft" }
+pclr-resources = { path = "../crates/pclr-resources" }
+slint.workspace = true
+tokio.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true

@@ -1,0 +1,10 @@
+/target
+/.minecraft
+/PCLR
+/*.exe
+**/*.rs.bk
+*.pdb
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
