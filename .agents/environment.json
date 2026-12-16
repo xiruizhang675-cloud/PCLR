@@ -1,0 +1,3 @@
+{
+  "install": "set -euo pipefail; if command -v apt-get >/dev/null 2>&1 && ! dpkg -s pkg-config libfontconfig1-dev gcc-mingw-w64-x86-64 >/dev/null 2>&1; then sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends pkg-config libfontconfig1-dev gcc-mingw-w64-x86-64; fi; rustup target add x86_64-pc-windows-gnu; if [ -f ~/.bashrc ]; then sed -i '/case \\$- in/,/esac/d' ~/.bashrc; fi; grep -qxF 'export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc' ~/.bashrc 2>/dev/null || echo 'export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc' >> ~/.bashrc; cargo fetch --locked"
+}
