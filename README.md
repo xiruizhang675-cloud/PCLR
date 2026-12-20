@@ -6,7 +6,7 @@
     极致轻量 · 零 C 盘污染 · 100% 兼容 PCL2 文件与版本隔离习惯
   </p>
   <p>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg" alt="License: MITNC-1.0" /></a>
     <img src="https://img.shields.io/badge/Rust-Edition%202024-orange.svg" alt="Rust Edition 2024" />
     <img src="https://img.shields.io/badge/GUI-Slint%201.19%20%2B%20Material%203-6750A4.svg" alt="Slint Material 3" />
     <img src="https://img.shields.io/badge/Platform-Windows%20x64-0078D6.svg" alt="Windows x64" />
@@ -115,6 +115,6 @@ cargo build --release -p pclr
 
 ## 开源协议与致谢
 
-- 本项目源代码采用 **[MIT License](LICENSE)** 开源。
+- 本项目源代码采用 **[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)** 许可协议。
 - 图形界面基于 [Slint](https://slint.dev/)，桌面端依据 Slint Royalty-Free Desktop License v2.0 使用，并在软件「设置」页保留 `AboutSlint` 署名展示。
 - 致敬 [PCL2](https://github.com/Meloong-Git/PCL) 在 Minecraft 启动器文件组织与用户体验上的行业标杆设计；感谢 [BMCLAPI](https://bmclapidoc.bangbang93.com/) 与 [Modrinth](https://modrinth.com/) 提供的生态基础设施。

@@ -2,7 +2,7 @@
 name = "pclr-compat-pcl"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 
 [dependencies]
 pclr-core = { path = "../pclr-core" }
